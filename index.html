@@ -539,7 +539,7 @@ body.role-pic :is([data-a=areasDlg],[data-a=clearAll],[data-v=rules],.zone){disp
 /* ============ CONFIG ============ */
 const CONFIG={
   // Apps Script web app URL (ends with /exec). Deploy: Execute as Me, Who has access: Anyone.
-  API_URL:"https://script.google.com/macros/s/AKfycbzhmkH-ahmm91dJOWfqYxcc7qzXeWyQ2fbt4FmDXzOTHam1CScCSbYfNghrFwRqGhpZ/exec"
+  API_URL:"https://script.google.com/macros/s/AKfycbwZo-cPf1RdwMGA7Noda7n-EIZxZqi4f_oRMdw9H1PqLGBlJpozZVNyEk4-OdFMoCKH/exec"
 };
 
 /* ---------- helpers ---------- */
@@ -971,7 +971,7 @@ async function load(){
   try{
     const d=await run('loadAll');
     S.areas=d.areas||[];S.companies=d.companies||[];S.classrooms=d.classrooms||[];reindex();
-    S.students=d.students.map(s=>({id:s.id,name:s.name,lokasi:s.lokasi,site:s.site,source:s.source,period:s.period,nis:s.nis||'',unit:s.unit||'',classroomId:s.classroomId||'',rows:s.rows.map(r=>({date:r[0],att:r[1],act:r[2],unit:r[3],hours:r[4],desc:r[5]}))}));
+    S.students=d.students.map(s=>({id:s.id,name:s.name,lokasi:s.lokasi,site:s.site,source:s.source,period:s.period,sub:s.sub||'',nis:s.nis||'',unit:s.unit||'',classroomId:s.classroomId||'',rows:s.rows.map(r=>({date:r[0],att:r[1],act:r[2],unit:r[3],hours:r[4],desc:r[5]}))}));
     S.keepOff=d.settings.keepOff!==false;S.url=d.url||'';S.conn='ok';S.sel=S.students.some(s=>s.id===S.sel)?S.sel:(S.students[0]?S.students[0].id:null);
     showMsg('');
   }catch(e){S.conn='error';showMsg('Could not load the spreadsheet: '+errText(e))}
@@ -1283,7 +1283,7 @@ document.addEventListener('click',e=>{
     case 'ptNew':ptModal(b.dataset.cl);break;
     case 'ptAdd':{
       const nm=$('#ptName').value.trim();if(!nm){toast('Enter the name.');break}
-      addPeople(S.ptFor,[{name:nm,nis:$('#ptNis').value.trim(),unit:$('#ptUnit').value.trim()}]).then(ok=>{if(ok){['ptName','ptNis','ptUnit'].forEach(i=>{$('#'+i).value=''});$('#ptName').focus()}});break;
+      addPeople(S.ptFor,[{name:nm,nis:$('#ptNis').value.trim(),unit:$('#ptUnit').value.trim(),sub:$('#ptSub').value.trim()}]).then(ok=>{if(ok){['ptName','ptNis','ptUnit'].forEach(i=>{$('#'+i).value=''});$('#ptName').focus()}});break;
     }
     case 'ptAddMany':{const L=parsePeople($('#ptMany').value);if(!L.length){toast('Paste at least one line.');break}addPeople(S.ptFor,L).then(ok=>{if(ok)$('#ptMany').value=''});break}
     case 'rmStu':twoClick(b,'Sure?',()=>removeStudent(b.dataset.id));break;
@@ -1536,7 +1536,7 @@ function periodOf(st){
   if(c&&c.period&&c.period.start&&c.period.end)return{start:c.period.start,end:c.period.end,days:diffDays(c.period.start,c.period.end)+1};
   return st.period||null;
 }
-const metaOf=st=>({id:st.id,name:st.name,lokasi:st.lokasi||'',site:st.site||'',source:st.source||'',period:st.period||null,rowCount:st.rows.length,nis:st.nis||'',unit:st.unit||'',classroomId:st.classroomId||''});
+const metaOf=st=>({id:st.id,name:st.name,lokasi:st.lokasi||'',site:st.site||'',source:st.source||'',period:st.period||null,sub:st.sub,rowCount:st.rows.length,nis:st.nis||'',unit:st.unit||'',classroomId:st.classroomId||''});
 const rowArr=r=>[r.date,r.att,r.act,r.unit,r.hours,r.desc];
 function uniqueStuId(name,pool){let id=slug(name),n=2;const base=id;while(pool.some(x=>x.id===id))id=base+'-'+n++;return id}
 
@@ -1766,16 +1766,24 @@ function ptListHtml(clId){
 function ptModal(clId){
   const c=S.ix.cl.get(clId);if(!c)return;S.ptFor=clId;
   const html='<p class="muted">Add one participant at a time, or paste a list. NIS is used to match the participant when you upload the company template.</p>'+
-    '<div class="form" data-enter style="grid-template-columns:2fr 1fr 1fr auto;align-items:end"><label>Name *<input id="ptName" class="input" autocomplete="off"></label><label>NIS<input id="ptNis" class="input" autocomplete="off"></label><label>Unit<input id="ptUnit" class="input" placeholder="e.g. Excavator" autocomplete="off"></label><button class="btn primary" type="button" data-go data-a="ptAdd"><i class="ph ph-plus"></i>Add</button></div>'+
-    '<div class="msec"><h3>Or paste many</h3><textarea id="ptMany" class="input" placeholder="One per line: Name, NIS, Unit&#10;(copying the NAMA / NIS / UNIT columns from Excel works too)"></textarea><div class="actions" style="margin-top:8px"><button class="btn ghost" type="button" data-a="ptAddMany"><i class="ph ph-clipboard-text"></i>Add pasted list</button></div></div>'+
+    '<div class="form" data-enter style="grid-template-columns:2fr 1fr 1fr auto;align-items:end"><label>Name *<input id="ptName" class="input" autocomplete="off"></label><label>NIS<input id="ptNis" class="input" autocomplete="off"></label><label>Sub-company<input id="ptSub" class="input" placeholder="e.g. PT F" autocomplete="off"></label><label>Unit<input id="ptUnit" class="input" placeholder="e.g. Excavator" autocomplete="off"></label><button class="btn primary" type="button" data-go data-a="ptAdd"><i class="ph ph-plus"></i>Add</button></div>'+
+    '<div class="msec"><h3>Or paste many</h3><textarea id="ptMany" class="input" placeholder="One per line: Name, NIS, Unit, Sub-company&#10;(copying the NAMA / NIS / UNIT / SUB PERUSAHAAN columns from Excel works too)"></textarea><div class="actions" style="margin-top:8px"><button class="btn ghost" type="button" data-a="ptAddMany"><i class="ph ph-clipboard-text"></i>Add pasted list</button></div></div>'+
     '<div class="msec"><h3>In this classroom</h3><div id="ptList">'+ptListHtml(clId)+'</div></div><div class="actions"><button class="btn primary" type="button" data-a="mclose">Done</button></div>';
   showModal({ico:'ph-user-plus',cls:'green',title:'Add participants',sub:clsName(c,true),html},'pt','pt');
   $('#ptName').focus();
 }
+let subF='';
+new MutationObserver(()=>{const v=document.getElementById('view'),on=document.querySelector('#nav [data-v=overview].on,#nav [data-v=dash].on');
+  if(!v||!on||v.querySelector('.subcard'))return;
+  const g=new Map();S.students.filter(inScope).forEach(x=>{const k=x.sub||'';if(!g.has(k))g.set(k,[]);g.get(k).push(x)});
+  if(![...g.keys()].some(k=>k))return;
+  const d=document.createElement('div');d.className='card subcard';
+  d.innerHTML='<h2>Participants per sub-company</h2><div class="tablebox"><table><thead><tr><th>Sub-company</th><th>Participants</th><th>Avg OJT days</th><th>Avg hours</th></tr></thead><tbody>'+[...g].sort().map(([k,l])=>{const t=l.reduce((a,x)=>{const r=an(x);a[0]+=r.dates.length;a[1]+=r.hours;return a},[0,0]);return '<tr><td>'+esc(k||'Not set')+'</td><td>'+l.length+'</td><td>'+Math.round(t[0]/l.length)+'</td><td>'+Math.round(t[1]/l.length)+'</td></tr>'}).join('')+'</tbody></table></div>';
+  v.append(d)}).observe(document.body,{childList:true,subtree:true});
 function parsePeople(text){
   return String(text||'').split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map(l=>{
     const p=l.indexOf('\t')>-1?l.split('\t'):l.indexOf(';')>-1?l.split(';'):l.indexOf('|')>-1?l.split('|'):l.split(',');
-    return{name:(p[0]||'').trim(),nis:(p[1]||'').trim(),unit:(p[2]||'').trim()};
+    return{name:(p[0]||'').trim(),nis:(p[1]||'').trim(),unit:(p[2]||'').trim(),sub:(p[3]||'').trim()};
   }).filter(p=>p.name&&!/^(nama|name)$/i.test(p.name));
 }
 async function addPeople(clId,list){
@@ -1783,8 +1791,8 @@ async function addPeople(clId,list){
   const made=[],skipped=[];
   for(const p of list){
     const dup=S.students.concat(made).find(s=>s.classroomId===clId&&(p.nis&&s.nis?s.nis===p.nis:slug(s.name)===slug(p.name)));
-    if(dup){skipped.push(p.name);continue}
-    made.push({id:uniqueStuId(p.name,S.students.concat(made)),name:p.name,lokasi:co.name,site:'',source:'Manual',period:null,rows:[],nis:p.nis,unit:p.unit,classroomId:clId});
+    if(dup){if(p.sub&&p.sub!==dup.sub&&S.students.includes(dup)){dup.sub=p.sub;guard('Saving',()=>run('saveStudentsBatch',[{meta:metaOf(dup),rows:null}]))}skipped.push(p.name);continue}
+    made.push({id:uniqueStuId(p.name,S.students.concat(made)),name:p.name,lokasi:co.name,site:'',source:'Manual',period:null,rows:[],nis:p.nis,unit:p.unit,sub:p.sub||(p.old&&p.old.sub)||'',classroomId:clId});
   }
   if(made.length){
     const ok=await guard('Saving participants',()=>run('saveStudentsBatch',made.map(st=>({meta:metaOf(st),rows:[]}))));
@@ -1888,10 +1896,10 @@ function parseTemplate(sheets,fname){
   if(hdr<0)t.errors.push('The participant table (NAMA, NIS, UNIT) was not found.');
   else{
     const low=(a[hdr]||[]).map(x=>cellStr(x).toLowerCase());
-    const cN=low.findIndex(x=>x==='nama'||x==='name'),cI=low.indexOf('nis'),cU=low.findIndex(x=>x.startsWith('unit'));
+    const cN=low.findIndex(x=>x==='nama'||x==='name'),cI=low.indexOf('nis'),cU=low.findIndex(x=>x.startsWith('unit')),cS=low.findIndex(x=>x.startsWith('sub'));
     for(let i=hdr+1;i<a.length;i++){
       const r=a[i]||[],name=cellStr(r[cN]);if(!name)continue;
-      const p={name,nis:cellStr(r[cI]),unit:cU>=0?cellStr(r[cU]):''};
+      const p={name,nis:cellStr(r[cI]),unit:cU>=0?cellStr(r[cU]):'',sub:cS>=0?cellStr(r[cS]):''};
       if(isExample(name)){t.ignoredNis.add(p.nis);continue}
       t.people.push(p);
     }
@@ -1936,7 +1944,7 @@ const TPL_HELP=[
   '',
   '1. Sheet "Template": isi hanya sel berwarna kuning. Jangan mengubah tulisan di kolom A (PERUSAHAAN, PIC, AREA, KELAS, ...).',
   '2. PERIODE START / END: tanggal mulai dan selesai program kelas ini. MODUL: satu modul per baris. LEARNING HOURS PER DAY: jam belajar per hari (angka, mis. 9).',
-  '3. Daftar peserta: NAMA, NIS, UNIT. NIS harus unik untuk setiap peserta, karena NIS dipakai untuk mencocokkan sheet "Daily".',
+  '3. Daftar peserta: NAMA, NIS, UNIT, SUB PERUSAHAAN (boleh kosong). NIS harus unik untuk setiap peserta, karena NIS dipakai untuk mencocokkan sheet "Daily".',
   '4. Sheet "Daily": satu baris untuk setiap kegiatan setiap hari. Kolom: Tanggal, NIS, Nama (boleh kosong), Kehadiran (ON atau OFF), Kegiatan, Unit / Alat Berat, Durasi (jam), Deskripsi.',
   '5. Durasi kosong pada baris ON: dipakai LEARNING HOURS PER DAY. Unit kosong: dipakai UNIT peserta.',
   '6. Baris yang namanya berakhiran "(contoh)" hanya contoh dan akan diabaikan. Hapus atau timpa dengan data sebenarnya.',
@@ -1962,12 +1970,12 @@ function buildTemplate(cl){
   for(let i=0;i<5;i++)T.push([i===0?L('MODUL'):L(''),I(mods[i]||'')]);
   T.push([L('LEARNING HOURS PER DAY'),cl&&cl.hoursPerDay?I(cl.hoursPerDay,9):I('',9)]);
   T.push([]);
-  T.push([{v:'NAMA',s:10},{v:'NIS',s:10},{v:'UNIT',s:10}]);
+  T.push([{v:'NAMA',s:10},{v:'NIS',s:10},{v:'UNIT',s:10},{v:'SUB PERUSAHAAN',s:10}]);
   const n=Math.max(30,ppl.length+5);
   for(let i=0;i<n;i++){
     const p=ppl[i];
-    if(p)T.push([I(p.name),I(p.nis||''),I(p.unit||'')]);
-    else if(!cl&&i===0)T.push([I('Contoh Siswa (contoh)'),I('12345'),I('Excavator PC200')]);
+    if(p)T.push([I(p.name),I(p.nis||''),I(p.unit||''),I(p.sub||'')]);
+    else if(!cl&&i===0)T.push([I('Contoh Siswa (contoh)'),I('12345'),I('Excavator PC200'),I('PT F')]);
     else T.push([I(''),I(''),I('')]);
   }
   const D=[[{v:'Tanggal',s:1},{v:'NIS',s:1},{v:'Nama',s:1},{v:'Kehadiran',s:1},{v:'Kegiatan',s:1},{v:'Unit / Alat Berat',s:1},{v:'Durasi',s:1},{v:'Deskripsi',s:1}]];
@@ -2126,7 +2134,7 @@ async function runTemplate(){
     };
     for(const p of plan.people){
       const old=p.old;
-      const st={id:p.id,name:p.name,lokasi:company.name,site:'',source:tpl.source,period:null,nis:p.nis,unit:p.unit,classroomId:cls.id,rows:p.rowsGiven?p.rows:(old?old.rows:[])};
+      const st={id:p.id,name:p.name,lokasi:company.name,site:'',source:tpl.source,period:null,nis:p.nis,unit:p.unit,sub:p.sub||(p.old&&p.old.sub)||'',classroomId:cls.id,rows:p.rowsGiven?p.rows:(old?old.rows:[])};
       if(old&&!p.rowsGiven){st.source=old.source;st.period=old.period;st.site=old.site;st.lokasi=old.lokasi}
       built.push(st);chunk.push({meta:metaOf(st),rows:p.rowsGiven?p.rows.map(rowArr):(old?null:[])});weight+=(p.rowsGiven?p.rows.length:0)+6;
       setStatus('Importing '+cls.name+': '+(students.length+built.length)+' of '+plan.people.length+' participants');
@@ -3354,7 +3362,7 @@ const ID_DICT={
 'Add classroom':'Tambah kelas','Classroom name *':'Nama kelas *','Period start':'Awal periode','Period end':'Akhir periode','Learning hours per day':'Jam belajar per hari','Modules (one per line)':'Modul (satu per baris)','Apply to all selected':'Terapkan ke semua yang dipilih',
 'Add module':'Tambah modul','Other module name':'Nama modul lain','Company details (edit or delete)':'Rincian perusahaan (ubah atau hapus)','Delete company':'Hapus perusahaan','Delete area':'Hapus area','Delete this row':'Hapus baris ini','Remove participant':'Hapus peserta',
 'Remove this participant':'Hapus peserta ini','Search companies':'Cari perusahaan','Search name, area, phone...':'Cari nama, area, telepon...','Search name, NIS, company':'Cari nama, NIS, perusahaan','Search students':'Cari siswa','Search name, action, role…':'Cari nama, aksi, peran…',
-'One per line: Name, NIS, Unit\n(copying the NAMA / NIS / UNIT columns from Excel works too)':'Satu per baris: Nama, NIS, Unit\n(menyalin kolom NAMA / NIS / UNIT dari Excel juga bisa)','e.g. Area 1':'mis. Area 1','e.g. Excavator':'mis. Excavator','e.g. Kelas 1':'mis. Kelas 1',
+'One per line: Name, NIS, Unit, Sub-company\n(copying the NAMA / NIS / UNIT / SUB PERUSAHAAN columns from Excel works too)':'Satu per baris: Nama, NIS, Unit\n(menyalin kolom NAMA / NIS / UNIT dari Excel juga bisa)','e.g. Area 1':'mis. Area 1','e.g. Excavator':'mis. Excavator','e.g. Kelas 1':'mis. Kelas 1',
 'An area groups companies under one PIC. Each company belongs to one area.':'Satu area mengelompokkan perusahaan di bawah satu PIC. Setiap perusahaan masuk ke satu area.',
 'After saving you can add its classrooms and participants.':'Setelah disimpan, Anda bisa menambahkan kelas dan pesertanya.','Add a company':'Tambah perusahaan','Add the company, its classrooms and participants under Companies, then add daily entries from a student page.':'Tambahkan perusahaan, kelas dan pesertanya di menu Perusahaan, lalu tambahkan catatan harian dari halaman siswa.',
 'Upload journals':'Unggah jurnal','Upload Excel':'Unggah Excel','Choose files':'Pilih file','Drop files here, or choose them. Vocatic journals (.xls), the company template (.xlsx) and the combined master workbook (.xlsx) all work. A student with the same name is replaced.':'Seret file ke sini, atau pilih file. Jurnal Vocatic (.xls), template perusahaan (.xlsx) dan workbook induk gabungan (.xlsx) semuanya bisa. Siswa dengan nama yang sama akan ditimpa.',
@@ -3631,5 +3639,30 @@ new MutationObserver(()=>{const n=document.getElementById('nav'),view=document.g
 .stage .ring>div{width:180px;height:180px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .stage .ring b{font-size:48px;color:#1e1b4b}
 </style>
+<style>
+#busy{position:fixed;inset:0;z-index:9999;display:none;place-items:center;background:rgba(15,10,45,.65)}
+#busy.on{display:grid}
+#busy>div{background:#fff;color:#1e1b4b;border-radius:20px;padding:36px 48px;text-align:center;box-shadow:0 24px 70px rgba(0,0,0,.4);max-width:90vw}
+#busy i{display:block;width:64px;height:64px;margin:0 auto 18px;border-radius:50%;border:7px solid #e0e7ff;border-top-color:#4f46e5;animation:spin9 .8s linear infinite}
+#busy b{display:block;font-size:22px;margin-bottom:6px}
+#busy.done i{animation:none;border-color:#16a34a}
+#busy.fail i{animation:none;border-color:#dc2626}
+@keyframes spin9{to{transform:rotate(360deg)}}
+</style>
+<div id="busy" role="alert" aria-live="assertive"><div><i></i><b></b><span></span></div></div>
+<script>
+/* Big "saving" window that blocks clicks until the spreadsheet answers */
+(()=>{const orig=window.fetch.bind(window),box=document.getElementById('busy');let n=0,bad=false,timer;
+const show=(c,h,t)=>{box.className='on '+c;box.querySelector('b').textContent=h;box.querySelector('span').textContent=t};
+window.fetch=async(u,o)=>{let a='';try{a=JSON.parse(o.body).action||''}catch(e){}
+  if(!a||/load/i.test(a))return orig(u,o);
+  clearTimeout(timer);if(!n++)bad=false;document.activeElement&&document.activeElement.blur();
+  show('','Saving your data…','Please wait. Do not close the page or upload again.');
+  try{const r=await orig(u,o),j=await r.clone().json().catch(()=>null);if(!j||!j.ok)bad=true;return r}
+  catch(e){bad=true;throw e}
+  finally{if(!--n)timer=setTimeout(()=>{show(bad?'fail':'done',bad?'Not saved':'Saved',bad?'Check the message on the page before trying again.':'Your data is in the spreadsheet.');timer=setTimeout(()=>box.className='',bad?3500:1300)},500)}};
+addEventListener('keydown',e=>{if(n){e.preventDefault();e.stopPropagation()}},true);
+addEventListener('beforeunload',e=>{if(n)e.preventDefault()});})();
+</script>
 </body>
 </html>
