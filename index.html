@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Customer Training Monitoring</title>
+<title>Jurnal OJT Screening</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -386,7 +386,7 @@ new MutationObserver(add).observe(document.documentElement,{childList:true,subtr
 <script>
 /* Menu grouped by the order of work */
 const MENU=[['',['home','dash','icdash','overview']],['1. Preparation',['companies','icsetup','students']],
- ['2. Input',['icscore','upload','data','feeval']],['3. Reports',['recap','report']],['Settings',['users','rules','history']]];
+ ['2. Input',['icscore','upload','data','ojtscore','feeval','cert']],['3. Reports',['finalscore','recap','report']],['Settings',['users','rules','history']]];
 new MutationObserver(()=>{const n=document.getElementById('nav');if(!n||!n.querySelector(':scope>.navgrp'))return;
  const items={};let last;
  for(const el of [...n.children]){
@@ -484,7 +484,7 @@ body.role-pic :is([data-a=areasDlg],[data-a=clearAll],[data-v=rules],.zone){disp
   <aside id="side" class="sidebar" aria-label="Main menu">
     <div class="side-head">
       <div class="side-mark">OJ</div>
-      <div class="brand"><b>Monitoring</b><small>Customer Training</small></div>
+      <div class="brand"><b>JURNAL OJT</b><small>SCREENING SYSTEM</small></div>
     </div>
     <nav id="nav" class="nav"></nav>
     <div class="side-foot">
@@ -1154,7 +1154,7 @@ function detailHtml(st){
   else body=a.gaps.length?'<p class="muted" style="margin-bottom:10px">Days between '+esc(fmtD(a.start))+' and '+esc(fmtD(a.last))+' that have no kept row. Click a date for details.</p><div class="chips">'+a.gaps.map(d=>'<button type="button" data-a="gap" data-id="'+esc(st.id)+'" data-s="'+d+'" data-e="'+d+'">'+esc(fmtD(d))+'</button>').join('')+'</div>':'<div class="empty">No gap days between the start and the last entry.</div>';
   return '<div class="card pad"><div class="dtop">'+avatar(st.name,'lg')+'<div class="dtitle"><h2 class="truncate">'+esc(st.name)+'</h2>'+crumb(st)+'<div class="muted">'+esc(st.site||st.lokasi||'')+(periodOf(st)?' · Period '+esc(periodOf(st).start)+' to '+esc(periodOf(st).end):'')+'</div></div>'+
     '<div class="actions"><button class="btn ghost" type="button" data-a="entryNew"><i class="ph ph-plus-circle"></i>Add entry</button><button class="btn ghost" type="button" data-a="wrSheet"><i class="ph ph-table"></i>Write to spreadsheet</button><button class="btn ghost" type="button" data-a="pdfOne"><i class="ph ph-file-pdf"></i>PDF</button><button class="btn ghost" type="button" data-a="expCsv"><i class="ph ph-file-csv"></i>CSV</button><button class="btn primary" type="button" data-a="expOne"><i class="ph ph-microsoft-excel-logo"></i>Final report (.xlsx)</button><button class="btn danger" type="button" data-a="rmStudent"><i class="ph ph-trash"></i>Remove</button></div></div>'+
-    '<div class="fields"><label>Name<input id="fName" class="input" value="'+esc(st.name)+'"></label><label>NIS<input id="fNis" class="input" value="'+esc(st.nis||'')+'"></label><label>Unit<input id="fUnit" class="input" value="'+esc(st.unit||'')+'"></label><label>Classroom<select id="fCls" class="input">'+clsOptions(st.classroomId,'Not assigned')+'</select></label><label>Lokasi (goes into the report)<input id="fLok" class="input" value="'+esc(st.lokasi)+'"></label></div>'+
+    '<div class="fields"><label>Name<input id="fName" class="input" value="'+esc(st.name)+'"></label><label>NIS<input id="fNis" class="input" value="'+esc(st.nis||'')+'"></label><label>Unit<input id="fUnit" class="input" value="'+esc(st.unit||'')+'"></label><label>Classroom<select id="fCls" class="input">'+clsOptions(st.classroomId,'Not assigned')+'</select></label><label>Sub-company<input id="fSub" class="input" value="'+esc(st.sub||'')+'"></label><label>Lokasi (goes into the report)<input id="fLok" class="input" value="'+esc(st.lokasi)+'"></label></div>'+
     (a.total?'<div class="prog"><div class="track"><i style="width:'+pct.toFixed(1)+'%"></i></div><span class="muted small">Day '+a.elapsed+' of '+a.total+' of the program, up to the last entry on '+esc(a.last?fmtD(a.last):'-')+'</span></div>':'')+
   '</div>'+
   '<div class="stats">'+stat('rows','blue','Rows kept, of '+st.rows.length,a.kept.length)+stat('hours','green','Hours logged',fmtH(a.hours))+stat('days','purple','Days with an entry',a.dates.length)+stat('gaps','amber','Gap days',a.gaps.length)+stat('off','slate','Days off',a.off)+'<button type="button" class="stat stat-red" data-a="tab" data-t="check"><span class="l">Rows to check</span><span class="v">'+a.checks.size+'</span><span class="more">Review <i class="ph ph-arrow-right"></i></span></button></div>'+
@@ -1327,14 +1327,15 @@ document.addEventListener('change',e=>{
   if(id==='scCl'){const c=S.ix.cl.get(e.target.value);S.sc.cls=e.target.value;if(c){S.sc.company=c.companyId;const co=S.ix.co.get(c.companyId);if(co)S.sc.area=co.areaId}fixSel();render();return}
   if(id==='coArea'){const nb=$('#newAreaBox');if(nb)nb.hidden=e.target.value!=='__new';return}
   if(id==='asgAll'){if(e.target.value!=='__keep')document.querySelectorAll('select.asg').forEach(s=>{s.value=e.target.value});return}
-  if(id==='fName'||id==='fLok'||id==='fNis'||id==='fUnit'||id==='fCls'){
+  if(id==='fName'||id==='fSub'||id==='fLok'||id==='fNis'||id==='fUnit'||id==='fCls'){
     const st=S.students.find(s=>s.id===S.sel);if(!st)return;
     if(id==='fName'&&e.target.value.trim())st.name=e.target.value.trim();
     if(id==='fLok')st.lokasi=e.target.value.trim();
+    if(id==='fSub')st.sub=e.target.value.trim();
     if(id==='fNis')st.nis=e.target.value.trim();
     if(id==='fUnit')st.unit=e.target.value.trim();
     if(id==='fCls')st.classroomId=e.target.value;
-    render();guard('Saving',()=>run('updateStudent',st.id,st.name,st.lokasi,st.nis||'',st.unit||'',st.classroomId||''));
+    render();guard('Saving',()=>id==='fSub'?run('saveStudentsBatch',[{meta:metaOf(st),rows:null}]):run('updateStudent',st.id,st.name,st.lokasi,st.nis||'',st.unit||'',st.classroomId||''));
   }
 });
 /* Drag and drop: files can be dropped anywhere on the page; the drop zone highlights. */
@@ -3045,11 +3046,11 @@ function sumHtml(list,k){
 VIEWS.feeval=()=>{
   const g=gate();if(g)return g;
   const id=cid(),c=S.ix.cl.get(id),r=IC.rec(id),st=studs(id),k=kkm(id),ro=S.role==='viewer',dis=ro?' disabled':'';
-  const on=r.phases.includes(PHASE.fe);
+  const on=r.phases.includes(PHASE.fe),icOn=false,ojtOn=false;
   const rows=st.map(s=>{
     const d=get(s.id),x=status(s.id,k),sc=sn(d.score),nm=esc(s.name);
     return '<tr data-sid="'+esc(s.id)+'"><td class="nm">'+nm+(s.nis?'<br><small class="muted">'+esc(s.nis)+'</small>':'')+'</td>'+
-      '<td class="l"><input class="txt wide" data-fe="f" data-k="project" value="'+esc(d.project)+'" placeholder="Final project name" aria-label="Final project name of '+nm+'"'+dis+'></td>'+
+      (icOn?'<td>'+fx(icScore(r,s.id))+'</td>':'')+(ojtOn?'<td><input type="number" min="0" max="100" step="any" data-fx="ojt" value="'+esc((r.ojt||{})[s.id]??'')+'" aria-label="OJT score of '+nm+'"'+dis+'></td>':'')+'<td class="l"><input class="txt wide" data-fe="f" data-k="project" value="'+esc(d.project)+'" placeholder="Final project name" aria-label="Final project name of '+nm+'"'+dis+'></td>'+
       '<td><input type="date" data-fe="f" data-k="date" value="'+esc(d.date)+'" aria-label="Presentation date of '+nm+'"'+dis+'></td>'+
       '<td><input type="number" min="0" max="100" step="any" data-fe="f" data-k="score" value="'+esc(d.score)+'" aria-label="Presentation score of '+nm+'"'+(okScore(sc)&&sc<k?' class="low"':'')+dis+'></td>'+
       '<td class="l"><input class="txt" data-fe="f" data-k="examiner" value="'+esc(d.examiner)+'" placeholder="Examiner" aria-label="Examiner of '+nm+'"'+dis+'></td>'+
@@ -3066,11 +3067,103 @@ VIEWS.feeval=()=>{
     IC.graph({type:'doughnut',title:'Result (pass mark '+k+')',labels:['Passed','Remedial','Not yet scored'],series:[['Participants',[cn('pass'),cn('low'),cn('none')]]]})+'</div>':'';
   return '<div class="ic fe"><div class="hero"><div><h2>Final evaluation</h2>'+esc(cname(c))+'</div>'+picker(id)+'</div>'+banner+
     '<div class="grid" id="feSum">'+sumHtml(st,k)+'</div>'+
-    (st.length?bar+'<div class="card scroll"><table id="feTable"><thead><tr><th class="nm">Participant</th><th class="l">Final project name *</th><th>Presentation date</th><th>Score (0-100)</th><th class="l">Examiner</th><th class="l">Feedback</th><th>Status</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+chart
+    (st.length?bar+'<div class="card scroll"><table id="feTable"><thead><tr><th class="nm">Participant</th>'+(icOn?'<th>In class</th>':'')+(ojtOn?'<th>OJT (0-100)</th>':'')+'<th class="l">Final project name *</th><th>Presentation date</th><th>Score (0-100)</th><th class="l">Examiner</th><th class="l">Feedback</th><th>Status</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+chart
       :'<div class="card">No participants in this class. Add them under Companies.</div>')+'</div>';
 };
 
 /* update the status cells and summary while typing, without redrawing (keeps the cursor in place) */
+
+/* ---------- score calculator, per student overall score and certification ---------- */
+const wOf=r=>Object.assign({ic:30,ojt:30,fe:40},r.w||{});
+const num=v=>typeof v==='number'&&isFinite(v)?v:null;
+function icScore(r,sid){const v=[num(IC.result(r,'sc',sid).avg),num(IC.result(r,'pr',sid).avg)].filter(x=>x!==null);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null}
+function overall(r,sid){
+  const w=wOf(r),f=sn(get(sid).score),o=sn((r.ojt||{})[sid]),P=[];
+  if(r.phases.includes(PHASE.ic))P.push([w.ic,icScore(r,sid)]);
+  if(r.phases.includes(PHASE.ojt))P.push([w.ojt,okScore(o)?o:null]);
+  P.push([w.fe,okScore(f)?f:null]);
+  const W=P.reduce((a,x)=>a+x[0],0);
+  return P.some(x=>x[1]===null)||!W?null:P.reduce((a,x)=>a+x[0]*x[1],0)/W;
+}
+function calc(r,ro){
+  const w=wOf(r),L=[['ic','In class training',r.phases.includes(PHASE.ic)],['ojt','On the job training (OJT)',r.phases.includes(PHASE.ojt)],['fe','Final project',true]].filter(x=>x[2]);
+  const t=L.reduce((a,x)=>a+(Number(w[x[0]])||0),0);
+  return '<div class="card"><h3>Overall score calculator (this class)</h3><div class="row">'+L.map(x=>'<label class="row">'+x[1]+' <input type="number" min="0" max="100" data-fx="w" data-k="'+x[0]+'" value="'+(Number(w[x[0]])||0)+'"'+(ro?' disabled':'')+'> %</label>').join('')+'<span class="pill'+(t===100?'':' warn')+'" id="fxSum">Total '+t+'%</span></div><p class="muted small">Each participant gets their own overall score from these weights. It appears once every score of the phases above is filled in. Press Save to keep the weights.</p></div>';
+}
+function recalcOv(){
+  const id=cid(),r=IC.rec(id),k=kkm(id);
+  document.querySelectorAll('#feTable td[data-ov]').forEach(td=>{const v=overall(r,td.dataset.ov);td.innerHTML='<b>'+fx(v)+'</b>';td.classList.toggle('low',v!==null&&v<k)});
+  const w=wOf(r),t=['ic','ojt','fe'].filter(x=>x==='fe'||r.phases.includes(x==='ic'?PHASE.ic:PHASE.ojt)).reduce((a,x)=>a+(Number(w[x])||0),0),e=document.getElementById('fxSum');
+  if(e){e.textContent='Total '+t+'%';e.classList.toggle('warn',t!==100)}
+}
+document.addEventListener('input',e=>{const t=e.target,x=t.dataset&&t.dataset.fx;
+  if(x){const r=IC.rec(cid());if(x==='w'){r.w=wOf(r);r.w[t.dataset.k]=Number(t.value)||0}else{r.ojt=r.ojt||{};r.ojt[t.closest('tr').dataset.sid]=t.value}recalcOv()}
+  else if(t.matches&&t.matches('#feTable [data-k=score]'))setTimeout(recalcOv,0)});
+document.addEventListener('click',e=>{if(e.target.closest('[data-fe="save"]'))IC.persist(cid()).catch(()=>{})});
+VIEWS.cert=()=>{
+  const g=gate();if(g)return g;
+  const id=cid(),c=S.ix.cl.get(id),r=IC.rec(id),st=studs(id),ro=S.role==='viewer',dis=ro?' disabled':'',ce=r.cert=r.cert||{name:'',issuer:'',items:{}};
+  const on=r.phases.includes('Certification'),inp=(k,t,v,ph,lab)=>'<input class="txt" '+(t?'type="'+t+'" ':'')+'data-ce="f" data-k="'+k+'" value="'+esc(v||'')+'" placeholder="'+ph+'" aria-label="'+lab+'"'+dis+'>';
+  const rows=st.map(s=>{const d=ce.items[s.id]||{};return '<tr data-sid="'+esc(s.id)+'"><td class="nm">'+esc(s.name)+'</td><td>'+esc(s.nis||'-')+'</td><td class="l">'+inp('no','',d.no,'Certificate number','Certificate number of '+esc(s.name))+'</td><td>'+inp('date','date',d.date,'','Issue date of '+esc(s.name))+'</td><td>'+inp('exp','date',d.exp,'','Valid until of '+esc(s.name))+'</td><td><select data-ce="f" data-k="status" aria-label="Status of '+esc(s.name)+'"'+dis+'>'+['Not yet','In process','Issued','Expired'].map(o=>'<option'+((d.status||'Not yet')===o?' selected':'')+'>'+o+'</option>').join('')+'</select></td><td class="l">'+inp('note','',d.note,'Note','Note for '+esc(s.name))+'</td></tr>'}).join('');
+  const issued=st.filter(s=>(ce.items[s.id]||{}).status==='Issued').length;
+  return '<div class="ic fe"><div class="hero"><div><h2>Certification</h2>'+esc(cname(c))+'</div>'+picker(id)+'</div>'+
+    (on?'':'<div class="card"><span class="pill warn">Certification is not turned on for this class. Turn it on under Class setup.</span></div>')+
+    '<div class="grid">'+kpi('Participants',st.length,'in this class')+kpi('Issued',issued+' of '+st.length,(st.length-issued)+' to go')+'</div>'+
+    '<div class="card"><div class="row"><label class="row">Certification name <input class="txt wide" data-ce="h" data-k="name" value="'+esc(ce.name)+'" placeholder="e.g. Operator Alat Berat"'+dis+'></label><label class="row">Issued by <input class="txt wide" data-ce="h" data-k="issuer" value="'+esc(ce.issuer)+'" placeholder="Institution or body"'+dis+'></label>'+(ro?'':'<button class="btn primary" data-ce="save">Save</button>')+'</div></div>'+
+    (st.length?'<div class="card scroll"><table><thead><tr><th class="nm">Participant</th><th>NIS / NRP</th><th class="l">Certificate number</th><th>Issue date</th><th>Valid until</th><th>Status</th><th class="l">Note</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<div class="card">No participants in this class. Add them under Companies.</div>')+'</div>';
+};
+TITLES.cert='Certification';
+NAV.splice(NAV.findIndex(x=>x[0]==='feeval')+1,0,['cert','Certification','ph-certificate']);
+const ceEdit=e=>{const t=e.target,k=t.dataset&&t.dataset.ce;if(!k||k==='save')return;const ce=IC.rec(cid()).cert;if(k==='h')ce[t.dataset.k]=t.value;else{const sid=t.closest('tr').dataset.sid;(ce.items[sid]=ce.items[sid]||{})[t.dataset.k]=t.value}};
+document.addEventListener('input',ceEdit);document.addEventListener('change',ceEdit);
+document.addEventListener('click',e=>{if(e.target.closest('[data-ce="save"]'))IC.persist(cid()).catch(()=>{})});
+
+/* ---------- OJT scores and the final score calculator (Reports) ---------- */
+const fw=r=>Object.assign({th:70,pr:30,ict:35,ojt:30,fe:35},r.fw||{});
+function parts(r,sid){const w=fw(r),th=num(IC.result(r,'sc',sid).avg),pr=num(IC.result(r,'pr',sid).avg),o=sn((r.ojt||{})[sid]),f=sn(get(sid).score);
+  return {th,pr,ict:th!==null&&pr!==null?(th*w.th+pr*w.pr)/((w.th+w.pr)||1):null,ojt:okScore(o)?o:null,fe:okScore(f)?f:null}}
+function finalOf(r,sid){const w=fw(r),p=parts(r,sid),L=[];
+  if(r.phases.includes(PHASE.ic))L.push([w.ict,p.ict]);if(r.phases.includes(PHASE.ojt))L.push([w.ojt,p.ojt]);L.push([w.fe,p.fe]);
+  const W=L.reduce((a,x)=>a+x[0],0);return L.some(x=>x[1]===null)||!W?null:L.reduce((a,x)=>a+x[0]*x[1],0)/W}
+VIEWS.ojtscore=()=>{
+  const g=gate();if(g)return g;
+  const id=cid(),c=S.ix.cl.get(id),r=IC.rec(id),st=studs(id),ro=S.role==='viewer',dis=ro?' disabled':'',x=r.ojtx=r.ojtx||{};
+  const sc=st.map(s=>sn((r.ojt||{})[s.id])).filter(okScore);
+  const rows=st.map(s=>{const d=x[s.id]||{};return '<tr data-sid="'+esc(s.id)+'"><td class="nm">'+esc(s.name)+'</td><td>'+esc(s.nis||'-')+'</td><td><input type="number" min="0" max="100" step="any" data-fx="ojt" value="'+esc((r.ojt||{})[s.id]??'')+'" aria-label="OJT score of '+esc(s.name)+'"'+dis+'></td><td class="l"><input class="txt" data-ox="by" value="'+esc(d.by||'')+'" placeholder="Supervisor / assessor" aria-label="Assessor of '+esc(s.name)+'"'+dis+'></td><td class="l"><input class="txt wide" data-ox="note" value="'+esc(d.note||'')+'" placeholder="Note" aria-label="Note for '+esc(s.name)+'"'+dis+'></td></tr>'}).join('');
+  return '<div class="ic fe"><div class="hero"><div><h2>OJT scores</h2>'+esc(cname(c))+'</div>'+picker(id)+'</div>'+
+    (r.phases.includes(PHASE.ojt)?'':'<div class="card"><span class="pill warn">OJT is not turned on for this class. Turn it on under Class setup.</span></div>')+
+    '<div class="grid">'+kpi('Participants',st.length,'in this class')+kpi('Scored',sc.length+' of '+st.length,(st.length-sc.length)+' still to fill')+kpi('Average OJT score',fx(mean(sc)),'0-100')+'</div>'+
+    (ro?'':'<div class="row"><button class="btn primary" data-ox="save">Save</button></div>')+
+    (st.length?'<div class="card scroll"><table><thead><tr><th class="nm">Participant</th><th>NIS / NRP</th><th>OJT score (0-100)</th><th class="l">Assessor</th><th class="l">Note</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<div class="card">No participants in this class. Add them under Companies.</div>')+'</div>';
+};
+const fsRows=(r,st,k)=>st.map(s=>{const p=parts(r,s.id),f=finalOf(r,s.id),c=v=>'<td>'+fx(v)+'</td>';
+  return '<tr><td class="nm">'+esc(s.name)+(s.nis?'<br><small class="muted">'+esc(s.nis)+'</small>':'')+'</td>'+c(p.th)+c(p.pr)+'<td><b>'+fx(p.ict)+'</b></td>'+c(p.ojt)+c(p.fe)+'<td'+(f!==null&&f<k?' class="low"':'')+'><b>'+fx(f)+'</b></td><td>'+(f===null?'<span class="pill">Incomplete</span>':f>=k?'<span class="pill good">Passed</span>':'<span class="pill warn">Below '+k+'</span>')+'</td></tr>'}).join('');
+const fsSums=r=>{const w=fw(r),a=w.th+w.pr,b=w.ict+w.ojt+w.fe;return [a,b]};
+VIEWS.finalscore=()=>{
+  const g=gate();if(g)return g;
+  const id=cid(),c=S.ix.cl.get(id),r=IC.rec(id),st=studs(id),k=kkm(id),ro=S.role==='viewer',dis=ro?' disabled':'',w=fw(r),[a,b]=fsSums(r);
+  const inp=key=>'<input type="number" min="0" max="100" data-fw="'+key+'" value="'+w[key]+'"'+dis+'>';
+  const fin=st.map(s=>finalOf(r,s.id)).filter(v=>v!==null);
+  return '<div class="ic fe"><div class="hero"><div><h2>Final score</h2>'+esc(cname(c))+'</div>'+picker(id)+'</div>'+
+    '<div class="card"><h3>Final score calculator (this class)</h3>'+
+    '<div class="row"><b>In class training score =</b> Theory '+inp('th')+' % + Practical '+inp('pr')+' % <span class="pill'+(a===100?'':' warn')+'" id="fwA">Total '+a+'%</span></div>'+
+    '<div class="row"><b>Final score =</b> In class training '+inp('ict')+' % + OJT '+inp('ojt')+' % + Evaluation '+inp('fe')+' % <span class="pill'+(b===100?'':' warn')+'" id="fwB">Total '+b+'%</span></div>'+
+    '<p class="muted small">Theory and practical come from Scores &amp; attendance, OJT from OJT scores, Evaluation from the final presentation score. The final score appears once all of them are filled in. Pass mark '+k+'.</p>'+
+    '<div class="row">'+(ro?'':'<button class="btn primary" data-fw="save">Save weights</button>')+'<button class="btn soft" data-fw="xls">Download Excel</button></div></div>'+
+    '<div class="grid">'+kpi('Participants',st.length,'in this class')+kpi('Final score ready',fin.length+' of '+st.length,(st.length-fin.length)+' incomplete')+kpi('Average final score',fx(mean(fin)),'0-100')+kpi('Passed',fin.filter(v=>v>=k).length,'pass mark '+k)+'</div>'+
+    (st.length?'<div class="card scroll"><table><thead><tr><th class="nm">Participant</th><th>Theory</th><th>Practical</th><th>In class training</th><th>OJT</th><th>Evaluation</th><th>Final score</th><th>Status</th></tr></thead><tbody id="fsBody">'+fsRows(r,st,k)+'</tbody></table></div>':'<div class="card">No participants in this class. Add them under Companies.</div>')+'</div>';
+};
+TITLES.ojtscore='OJT scores';TITLES.finalscore='Final score';
+NAV.splice(NAV.findIndex(x=>x[0]==='feeval')+1,0,['ojtscore','OJT scores','ph-medal'],['finalscore','Final score','ph-calculator']);
+document.addEventListener('input',e=>{const t=e.target,d=t.dataset||{};
+  if(d.ox&&d.ox!=='save'){const x=IC.rec(cid());x.ojtx=x.ojtx||{};const sid=t.closest('tr').dataset.sid;(x.ojtx[sid]=x.ojtx[sid]||{})[d.ox]=t.value}
+  if(d.fw&&d.fw!=='save'&&d.fw!=='xls'){const id=cid(),r=IC.rec(id);r.fw=fw(r);r.fw[d.fw]=Number(t.value)||0;const [a,b]=fsSums(r),A=document.getElementById('fwA'),B=document.getElementById('fwB'),body=document.getElementById('fsBody');
+    if(A){A.textContent='Total '+a+'%';A.classList.toggle('warn',a!==100)}if(B){B.textContent='Total '+b+'%';B.classList.toggle('warn',b!==100)}if(body)body.innerHTML=fsRows(r,studs(id),kkm(id))}});
+document.addEventListener('click',e=>{
+  if(e.target.closest('[data-ox="save"],[data-fw="save"]'))IC.persist(cid()).catch(()=>{});
+  if(e.target.closest('[data-fw="xls"]')){const id=cid(),r=IC.rec(id),k=kkm(id),f=v=>v===null?'':+v.toFixed(1);
+    const rows=[['NIS','Name','Theory','Practical','In class training','OJT','Evaluation','Final score','Status']].concat(studs(id).map(s=>{const p=parts(r,s.id),v=finalOf(r,s.id);return [s.nis,s.name,f(p.th),f(p.pr),f(p.ict),f(p.ojt),f(p.fe),f(v),v===null?'Incomplete':v>=k?'Passed':'Below '+k]}));
+    const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),'Final score');XLSX.writeFile(wb,'Final score - '+cname(S.ix.cl.get(id)).replace(/[\\/:*?"<>|]/g,' ')+'.xlsx')}});
 function refresh(){
   const id=cid(),k=kkm(id);
   document.querySelectorAll('#feTable tr[data-sid]').forEach(tr=>{
@@ -3573,7 +3666,7 @@ body.role-pic [data-v=users],body.role-editor [data-v=users],body.role-viewer [d
 </style>
 <script>
 /* Back and Next through the PIC's steps; the chosen class stays selected */
-(()=>{const FLOW=[['companies','Companies'],['icsetup','Class setup'],['students','Students'],['icscore','Scores & attendance'],['upload','Add journals'],['data','Screening data'],['feeval','Final evaluation'],['recap','Overall recap'],['report','Reports']];
+(()=>{const FLOW=[['companies','Companies'],['icsetup','Class setup'],['students','Students'],['icscore','Scores & attendance'],['upload','Add journals'],['data','Screening data'],['ojtscore','OJT scores'],['feeval','Final evaluation'],['cert','Certification'],['finalscore','Final score'],['recap','Overall recap'],['report','Reports']];
 let cls='';
 document.addEventListener('click',e=>{const t=e.target.closest('[data-cl]');if(t)cls=t.dataset.cl},true);
 new MutationObserver(()=>{const view=document.getElementById('view'),on=document.querySelector('#nav [data-v].on');if(!view||!on)return;
@@ -3661,7 +3754,7 @@ window.fetch=async(u,o)=>{let a='';try{a=JSON.parse(o.body).action||''}catch(e){
   show('','Saving your data…','Please wait. Do not close the page or upload again.');
   try{const r=await orig(u,o),j=await r.clone().json().catch(()=>null);if(!j||!j.ok)bad=true;return r}
   catch(e){bad=true;throw e}
-  finally{if(!--n)timer=setTimeout(()=>{show(bad?'fail':'done',bad?'Not saved':'Saved',bad?'Check the message on the page before trying again.':'Your data is in the spreadsheet.');timer=setTimeout(()=>box.className='',bad?3500:1300)},500)}};
+  finally{if(!bad&&/^(icSave|feSaveMany)$/.test(a))window.__dirty=false;if(!--n)timer=setTimeout(()=>{show(bad?'fail':'done',bad?'Not saved':'Saved',bad?'Check the message on the page before trying again.':'Your data is in the spreadsheet.');timer=setTimeout(()=>box.className='',bad?3500:1300)},500)}};
 addEventListener('keydown',e=>{if(n){e.preventDefault();e.stopPropagation()}},true);
 addEventListener('beforeunload',e=>{if(n)e.preventDefault()});})();
 </script>
@@ -3677,7 +3770,7 @@ addEventListener('beforeunload',e=>{if(n)e.preventDefault()});})();
 <div id="toast9"></div>
 <script>
 /* Input menu by phase, greyed out when the class does not take the phase */
-(()=>{const PHASES={icscore:'In class training',upload:'OJT',data:'OJT',feeval:'Final evaluation',cert:'Certification'};
+(()=>{const PHASES={icscore:'In class training',upload:'OJT',data:'OJT',ojtscore:'OJT',feeval:'Final evaluation',cert:'Certification'};
 const toast=t=>{const e=document.getElementById('toast9');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',3500)};
 document.addEventListener('click',e=>{const b=e.target.closest('#nav .phoff');if(b){e.preventDefault();e.stopImmediatePropagation();return}
   const c=e.target.closest('#nav [data-cert]');if(c){e.preventDefault();e.stopImmediatePropagation();toast('The Certification screen is not built yet.')}},true);
@@ -3688,11 +3781,9 @@ new MutationObserver(()=>{const n=document.getElementById('nav');if(!n)return;
   const h=t=>{const d=document.createElement('div');d.className='phh';d.textContent=t;return d};
   const ic=m.querySelector('[data-v=icscore]'),up=m.querySelector('[data-v=upload]');
   if(ic)ic.before(h('In class training'));if(up)up.before(h('On the job training (OJT)'));f.before(h('Final evaluation'));
-  const c=f.cloneNode(true);c.removeAttribute('data-v');c.setAttribute('data-cert','1');c.classList.remove('on');
-  const l=c.querySelector('.side-label')||c.lastElementChild;if(l)l.textContent='Certification';
-  f.after(h('Certification'),c)}
+  const ce=m.querySelector('[data-v=cert]');if(ce)ce.before(h('Certification'))}
  const ph=cur();
- for(const [v,name] of Object.entries(PHASES)){const el=v==='cert'?m.querySelector('[data-cert]'):m.querySelector('[data-v='+v+']');if(el)el.classList.toggle('phoff',!!ph&&!ph.includes(name))}
+ for(const [v,name] of Object.entries(PHASES)){const el=m.querySelector('[data-v='+v+']');if(el)el.classList.toggle('phoff',!!ph&&!ph.includes(name))}
 }).observe(document.body,{childList:true,subtree:true});
 /* Period for every phase, in Class setup */
 const PN=[['In class training','ic'],['OJT','ojt'],['Final evaluation','fe'],['Certification','cert']];
@@ -3709,6 +3800,25 @@ new MutationObserver(()=>{const v=document.getElementById('view'),I=window.IC;
 new MutationObserver(()=>{const v=document.getElementById('view');
  if(!v||!document.querySelector('#nav [data-v=upload].on')||v.querySelector('.ojtban'))return;
  const b=document.createElement('div');b.className='ojtban';b.innerHTML='<i class="ph ph-hard-hat" style="font-size:38px"></i><div><b>On the job training (OJT) journals</b>Upload daily journals here. Scores for in class training go under Scores &amp; attendance.</div>';v.prepend(b)}).observe(document.body,{childList:true,subtree:true});})();
+</script>
+<style>
+#leave9{position:fixed;inset:0;z-index:9997;display:none;place-items:center;background:rgba(15,10,45,.6)}
+#leave9.on{display:grid}
+#leave9>div{background:#fff;color:#1e1b4b;border-radius:20px;padding:28px 32px;max-width:420px;box-shadow:0 24px 70px rgba(0,0,0,.4)}
+#leave9 b{display:block;font-size:20px;margin-bottom:8px}
+#leave9 .a{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+</style>
+<div id="leave9" role="alertdialog" aria-modal="true"><div><b>You have unsaved changes</b>Your changes on this page are not saved yet. If you leave now, they will be lost.<div class="a"><button type="button" class="btn primary" id="stay9">Stay and save</button><button type="button" class="btn soft" id="go9">Leave without saving</button></div></div></div>
+<script>
+(()=>{const box=document.getElementById('leave9');let pend=null;
+const DIRTY='[data-ic]:not([data-ic=cls]):not([data-ic=who]):not([data-ic=tab]),[data-fe=f],[data-fe=kkm],[data-ce],[data-fx],[data-ox],[data-fw],.pcard input';
+const mark=e=>{const t=e.target;if(t.matches&&t.matches(DIRTY)&&t.closest('#view')&&t.type!=='search')window.__dirty=true};
+document.addEventListener('input',mark);document.addEventListener('change',mark);
+document.addEventListener('click',e=>{if(e.target.closest('#view .day,#view [data-ic=att]'))window.__dirty=true;
+ const t=e.target.closest('.flowbar [data-home],#nav [data-v],#nav [data-cert]');
+ if(t&&window.__dirty&&!t.closest('.on')){e.preventDefault();e.stopImmediatePropagation();pend=t;box.classList.add('on');document.getElementById('stay9').focus()}},true);
+document.getElementById('stay9').onclick=()=>{pend=null;box.classList.remove('on')};
+document.getElementById('go9').onclick=()=>{window.__dirty=false;box.classList.remove('on');const t=pend;pend=null;if(t)t.click()};})();
 </script>
 </body>
 </html>
