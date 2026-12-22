@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Jurnal OJT Screening</title>
+<title>Monitoring Customer Training</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -483,8 +483,8 @@ body.role-pic :is([data-a=areasDlg],[data-a=clearAll],[data-v=rules],.zone){disp
 <div class="shell">
   <aside id="side" class="sidebar" aria-label="Main menu">
     <div class="side-head">
-      <div class="side-mark">OJ</div>
-      <div class="brand"><b>JURNAL OJT</b><small>SCREENING SYSTEM</small></div>
+      <div class="side-mark">CT</div>
+      <div class="brand"><b>MONITORING</b><small>CUSTOMER TRAINING</small></div>
     </div>
     <nav id="nav" class="nav"></nav>
     <div class="side-foot">
@@ -513,6 +513,7 @@ body.role-pic :is([data-a=areasDlg],[data-a=clearAll],[data-v=rules],.zone){disp
         <button class="btn ghost desktop" type="button" data-a="tplDl" title="Template: for companies that are not in Vocatic" aria-label="Download template"><i class="ph ph-file-arrow-down"></i>Template</button>
         <button class="btn soft icon" type="button" data-a="reload" aria-label="Reload data" title="Reload data"><i class="ph ph-arrows-clockwise"></i></button>
         <button class="btn soft icon" type="button" data-a="theme" id="themeBtn" aria-label="Switch light or dark theme" title="Switch theme"><i class="ph ph-moon"></i></button>
+        <img id="coLogo" alt="Customer logo" hidden style="height:44px;max-width:150px;object-fit:contain;background:#fff;border-radius:8px;padding:4px">
       </div>
     </header>
     <div class="content">
@@ -539,7 +540,7 @@ body.role-pic :is([data-a=areasDlg],[data-a=clearAll],[data-v=rules],.zone){disp
 /* ============ CONFIG ============ */
 const CONFIG={
   // Apps Script web app URL (ends with /exec). Deploy: Execute as Me, Who has access: Anyone.
-  API_URL:"https://script.google.com/macros/s/AKfycbysnrxlhya0eFQTNZ8-AfLUieE36qaiC7YR2qDN1oWykgYglYMhTvie5T3wfgLySQ4U/exec"
+  API_URL:"https://script.google.com/macros/s/AKfycbwbgfNvqcipw5P1hXf2CC6o3nQ1pzcB5B592fnwLtXdcJ3fWUcq5bXnNBXq5_rwEO6L/exec"
 };
 
 /* ---------- helpers ---------- */
@@ -872,7 +873,7 @@ function breakdownHtml(kept,key,blank,title,head){
 }
 function reportSection(st,a,full,first){
   const pct=a.elapsed?Math.round(a.dates.length/a.elapsed*100):0,nChk=a.checks.size;
-  let h='<section class="sec'+(first?' first':'')+'"><div class="head"><div><div class="kick">JURNAL OJT / ATTENDANCE REPORT</div><h1>'+esc(st.name)+'</h1></div><div class="meta">Generated '+esc(new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}))+'<br>Keep days off: '+(S.keepOff?'yes':'no')+'</div></div>';
+  let h='<section class="sec'+(first?' first':'')+'"><div class="head"><div><div class="kick">CUSTOMER TRAINING / ATTENDANCE REPORT</div><h1>'+esc(st.name)+'</h1></div><div class="meta">Generated '+esc(new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}))+'<br>Keep days off: '+(S.keepOff?'yes':'no')+'</div></div>';
   h+='<h2>Student information</h2><table class="info"><tbody>'+kv('Name',st.name)+kv('NIS / unit',(st.nis||'-')+' / '+(st.unit||'-'))+kv('Area / company / classroom',clsPathOf(st)||'-')+kv('Lokasi',st.lokasi||'-')+kv('Site',st.site||'-')+kv('Program period',periodOf(st)?periodOf(st).start+' to '+periodOf(st).end+' ('+periodOf(st).days+' days)':'-')+kv('First / last entry',a.first?fmtD(a.first)+'  /  '+fmtD(a.last):'-')+kv('Source file',st.source||'-')+'</tbody></table>';
   h+='<h2>Attendance summary</h2><div class="kpis">'+rk('big','Total accumulated hours',fmtH(a.hours)+' h')+rk('','Days with an entry',a.dates.length)+rk('','Days elapsed',a.elapsed)+rk('','Completion',pct+'%')+
     rk('warn','Gap days',a.gaps.length)+rk('','Days off',a.off)+rk('','Rows kept / in',a.kept.length+' / '+st.rows.length)+rk(nChk?'bad':'','Rows to CHECK',nChk)+'</div>';
@@ -914,7 +915,7 @@ function pdfOne(id){
 function pdfAll(){
   if(!VS().length)return;
   const L=VS().map(st=>({st,a:an(st)})),t=totals();
-  let h='<section class="sec first"><div class="head"><div><div class="kick">JURNAL OJT / ATTENDANCE REPORT</div><h1>All students</h1></div><div class="meta">Generated '+esc(new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}))+'<br>'+t.n+' student'+(t.n>1?'s':'')+'</div></div>'+
+  let h='<section class="sec first"><div class="head"><div><div class="kick">CUSTOMER TRAINING / ATTENDANCE REPORT</div><h1>All students</h1></div><div class="meta">Generated '+esc(new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}))+'<br>'+t.n+' student'+(t.n>1?'s':'')+'</div></div>'+
     '<h2>Overview</h2><table><thead><tr><th>Student</th><th>Company / classroom</th><th>Program period</th><th class="num">Days logged</th><th class="num">Gap days</th><th class="num">Rows to CHECK</th><th class="num">Hours</th></tr></thead><tbody>'+
     L.map(({st,a})=>'<tr><td>'+esc(st.name)+'</td><td>'+esc(whereOf(st))+'</td><td>'+(periodOf(st)?esc(periodOf(st).start+' to '+periodOf(st).end):'-')+'</td><td class="num">'+a.dates.length+'</td><td class="num">'+a.gaps.length+'</td><td class="num">'+a.checks.size+'</td><td class="num">'+fmtH(a.hours)+'</td></tr>').join('')+
     '<tr><td colspan="3"><b>Total</b></td><td class="num"><b>'+t.days+'</b></td><td class="num"><b>'+t.gaps+'</b></td><td class="num"><b>'+L.reduce((n,x)=>n+x.a.checks.size,0)+'</b></td><td class="num"><b>'+fmtH(t.hours)+'</b></td></tr></tbody></table></section>';
@@ -1091,7 +1092,7 @@ const dropHtml=big=>'<label class="drop'+(big?' big':'')+'" for="fileIn"><i clas
 
 /* ---------- views ---------- */
 function heroWelcome(){
-  return '<section class="hero"><div><div class="kicker">JURNAL OJT / SCREENING</div><h2>Welcome</h2><p>Add a company with its classrooms and participants, or upload journals straight away. Rows are cleaned, missing days are found, and the final report is ready to export.</p></div><div class="hero-actions"><button class="btn light" type="button" data-a="coNewGo"><i class="ph ph-buildings"></i>Add a company</button><label class="btn heroghost" for="fileIn"><i class="ph ph-upload-simple"></i>Add journals</label></div></section>';
+  return '<section class="hero"><div><div class="kicker">CUSTOMER TRAINING / SCREENING</div><h2>Welcome</h2><p>Add a company with its classrooms and participants, or upload journals straight away. Rows are cleaned, missing days are found, and the final report is ready to export.</p></div><div class="hero-actions"><button class="btn light" type="button" data-a="coNewGo"><i class="ph ph-buildings"></i>Add a company</button><label class="btn heroghost" for="fileIn"><i class="ph ph-upload-simple"></i>Add journals</label></div></section>';
 }
 function viewOverview(){
   if(!S.students.length&&!S.companies.length){
@@ -1104,7 +1105,7 @@ function viewOverview(){
   const hours=L.map(st=>[st.name,an(st).hours]).sort((x,y)=>y[1]-x[1]).slice(0,8);
   const keptPct=t.rows?t.kept/t.rows*100:0;
   const lead=t.withGaps?t.withGaps+' of '+t.n+' student'+(t.n>1?'s':'')+' have missing days. Open a student to see which dates.':(t.n>1?'All '+t.n+' students have':'The student has')+' a complete journal.';
-  return bar+'<section class="hero"><div><div class="kicker">JURNAL OJT / SCREENING'+(scoped()?' · '+esc(scopeLabel()).toUpperCase():'')+'</div><h2>Journal screening overview</h2><p>'+esc(lead)+'</p></div><div class="hero-actions"><label class="btn light" for="fileIn"><i class="ph ph-upload-simple"></i>Add journals</label><button class="btn heroghost" type="button" data-a="nav" data-v="students"><i class="ph ph-users-three"></i>View students</button></div></section>'+
+  return bar+'<section class="hero"><div><div class="kicker">CUSTOMER TRAINING / SCREENING'+(scoped()?' · '+esc(scopeLabel()).toUpperCase():'')+'</div><h2>Journal screening overview</h2><p>'+esc(lead)+'</p></div><div class="hero-actions"><label class="btn light" for="fileIn"><i class="ph ph-upload-simple"></i>Add journals</label><button class="btn heroghost" type="button" data-a="nav" data-v="students"><i class="ph ph-users-three"></i>View students</button></div></section>'+
   '<div class="kpi-grid">'+
     kpi('students','ph-users-three','blue','Students',t.n,t.withGaps+' with gap days')+
     kpi('rows','ph-funnel','violet','Rows kept',t.kept,'of '+t.rows+' rows in · '+t.dropped+' dropped')+
@@ -2207,7 +2208,7 @@ VIEWS.overview=function(){
   const card=(title,note,body)=>'<section class="card pad"><div class="card-h"><h2>'+title+'</h2><span class="muted small">'+note+'</span></div>'+body+'</section>';
   const lead=t.withGaps?t.withGaps+' of '+t.n+' student'+(t.n>1?'s':'')+' have alpha days. Open a student to see which dates.':'No alpha days up to the last journal entry.';
   return (S.areas.length?scopeBar():'')+
-  '<section class="hero"><div><div class="kicker">JURNAL OJT'+(scoped()?' · '+esc(scopeLabel()).toUpperCase():'')+'</div><h2>Student attendance overview</h2><p>'+esc(lead)+'</p></div><div class="hero-actions"><label class="btn light" for="fileIn"><i class="ph ph-upload-simple"></i>Add journals</label><button class="btn heroghost" type="button" data-a="nav" data-v="students"><i class="ph ph-users-three"></i>View students</button></div></section>'+
+  '<section class="hero"><div><div class="kicker">CUSTOMER TRAINING'+(scoped()?' · '+esc(scopeLabel()).toUpperCase():'')+'</div><h2>Student attendance overview</h2><p>'+esc(lead)+'</p></div><div class="hero-actions"><label class="btn light" for="fileIn"><i class="ph ph-upload-simple"></i>Add journals</label><button class="btn heroghost" type="button" data-a="nav" data-v="students"><i class="ph ph-users-three"></i>View students</button></div></section>'+
   '<div class="kpi-grid">'+
     kpi('students','ph-users-three','blue','Students',t.n,t.withGaps+' with alpha')+
     kpi('days','ph-calendar-check','green','Attendance',rate(p,t.gaps),p+' days present')+
@@ -2533,25 +2534,31 @@ function slides(){
   const av=k=>mean(E.map(e=>e.P[k]).filter(v=>v!=null)),has=k=>E.some(e=>e.P[k]!=null);
   const names=sc.st.map(x=>x.name.split(' ')[0]),bar=(title,vals,nm)=>({type:'bar',title,labels:names,series:[[nm,vals.map(v=>v==null?null:+v.toFixed(1))]]});
   const out=[{cover:1,title:'Training report',sub:sc.name+', '+new Date().toLocaleDateString('en-GB')}],g=charts(sc.st,one);
-  const table=(title,head,rows)=>{for(let i=0;i<rows.length;i+=10)out.push({title,rows:[head,...rows.slice(i,i+10)]})};
+  const table=(title,head,rows,kp)=>{if(!rows.length){if(kp)out.push({title,kpis:kp});return}for(let i=0,n;i<rows.length;i+=n){n=kp&&!i?7:10;out.push({title:i?title+' (continued)':title,kpis:i?undefined:kp,rows:[head,...rows.slice(i,i+n)]})}};
   const fin=E.map(e=>e.F),finOk=fin.filter(v=>v!=null);
   /* 1. overall dashboard */
   out.push({title:'Overall dashboard',kpis:[['Participants',sc.st.length],['In class training',f(av('ict'))],['OJT score',f(av('ojt'))],['Evaluation',f(av('fe'))],['Final score',f(mean(finOk))]],charts:finOk.length&&!one?[bar('Final score per participant',fin,'Final score')]:g.slice(0,one?1:2)});
   const top=one?[]:sc.st.map((x,i)=>[x.name,fin[i]!=null?fin[i]:mean([l[i].t.avg,l[i].p.avg])]).filter(x=>x[1]!=null).sort((x,y)=>y[1]-x[1]).slice(0,3);
   if(top.length)out.push({title:finOk.length?'Top participants (final score)':'Top participants',top});
-  /* 2. in class training */
-  out.push({title:'In class training',kpis:[['Theory',f(av('th'))],['Practical',f(av('pr'))],['In class score',f(av('ict'))],['Attendance',a==null?'-':a.toFixed(0)+'%']],charts:g.slice(0,one?1:2)});
+  /* 2. in class training: scorecard, then score per module */
+  const mods=new Map();
+  sc.st.forEach(x=>{const r=S.ix.cl.has(x.classroomId)&&rec(x.classroomId);if(!r)return;r.mods.forEach(m=>{const o=mods.get(m.n)||{k:m.k,t:[],p:[]};[['sc',o.t],['pr',o.p]].forEach(q=>{const v=score(r,q[0],x.id,m.n);if(v!==''&&v!=null&&isFinite(v))q[1].push(+v)});mods.set(m.n,o)})});
+  table('In class training',['Module','KKM',one?'Theory':'Avg theory',one?'Practical':'Avg practical','Below KKM'],[...mods].map(([n,o])=>[n,o.k,f(mean(o.t)),f(mean(o.p)),[...o.t,...o.p].filter(v=>v<o.k).length]),[['Theory',f(av('th'))],['Practical',f(av('pr'))],['In class score',f(av('ict'))],['Attendance',a==null?'-':a.toFixed(0)+'%']]);
+  if(g.length)out.push({title:'In class training: charts',charts:g.slice(0,one?1:2)});
   if(g.length>2)out.push({title:'In class training: results and attendance',charts:g.slice(2)});
-  if(one){const s=sc.st[0],r=S.ix.cl.has(s.classroomId)&&rec(s.classroomId);if(r)table('In class training: module scores',['Module','KKM','Theory','Practical'],r.mods.map(m=>[m.n,m.k,score(r,'sc',s.id,m.n),score(r,'pr',s.id,m.n)]))}
-  else table('In class training: participants',['Name','Theory','Practical','Attendance','Remedial'],sc.st.map((s,i)=>[s.name,f(l[i].t.avg),f(l[i].p.avg),l[i].a==null?'-':l[i].a.toFixed(0)+'%',l[i].t.rem||l[i].p.rem?'Yes':'No']));
+  if(!one)table('In class training: participants',['Name','Theory','Practical','Attendance','Remedial'],sc.st.map((s,i)=>[s.name,f(l[i].t.avg),f(l[i].p.avg),l[i].a==null?'-':l[i].a.toFixed(0)+'%',l[i].t.rem||l[i].p.rem?'Yes':'No']));
   const ad=adv(sc.st);if(ad.rows.length){out.push({title:'In class training: advancement of knowledge',kpis:ad.kpis,charts:[ad.chart]});table('In class training: improvement',ad.table[0],ad.table.slice(1))}
   /* 3. on the job training */
   const days=E.map(e=>e.A.dates.length),elapsed=E.reduce((n,e)=>n+(e.A.elapsed||0),0),oc=[];
   if(l.some(x=>x.hours>0))oc.push({type:'bar',title:'OJT hours per participant',labels:names,series:[['Hours',l.map(x=>Math.round(x.hours))]]});
   if(has('ojt'))oc.push(bar('OJT score per participant',E.map(e=>e.P.ojt),'OJT score'));
-  out.push({title:'On the job training (OJT)',kpis:[['Avg journal days',Math.round(mean(days)||0)],[one?'OJT hours':'Avg OJT hours',f(l.reduce((n,x)=>n+x.hours,0)/(l.length||1))],['Journal coverage',elapsed?Math.round(100*days.reduce((x,y)=>x+y,0)/elapsed)+'%':'-'],['OJT score',f(av('ojt'))]],charts:oc});
+  const units=new Map();
+  sc.st.forEach(x=>(x.rows||[]).forEach(r=>{const h=+r[4]||0;if(h<=0)return;const n=r[3]||r[2]||'Not stated',o=units.get(n)||{p:new Set(),d:new Set(),h:0};o.p.add(x.id);o.d.add(x.id+r[0]);o.h+=h;units.set(n,o)}));
+  table('On the job training (OJT)',['Unit / heavy equipment','Participants','Person-days','Hours'],[...units].sort((x,y)=>y[1].h-x[1].h).map(([n,o])=>[n,o.p.size,o.d.size,f(o.h)]),[['Avg journal days',Math.round(mean(days)||0)],[one?'OJT hours':'Avg OJT hours',f(l.reduce((n,x)=>n+x.hours,0)/(l.length||1))],['Journal coverage',elapsed?Math.round(100*days.reduce((x,y)=>x+y,0)/elapsed)+'%':'-'],['OJT score',f(av('ojt'))]]);
+  if(oc.length)out.push({title:'OJT: charts',charts:oc});
+  if(!one)table('OJT: participants',['Name','Journal days','Hours','OJT score'],sc.st.map((s,i)=>[s.name,E[i].A.dates.length,f(l[i].hours),f(E[i].P.ojt)]));
   /* 4. evaluation */
-  if(has('fe')){const v=E.map(e=>e.P.fe).filter(x=>x!=null);out.push({title:'Evaluation',kpis:[['Average presentation',f(mean(v))],['Highest',f(Math.max(...v))],['Lowest',f(Math.min(...v))],['Scored',v.length+' of '+sc.st.length]],charts:[bar('Presentation score per participant',E.map(e=>e.P.fe),'Score')]})}
+  if(has('fe')){const v=E.map(e=>e.P.fe).filter(x=>x!=null);table('Evaluation',['Name','Presentation score'],sc.st.map((s,i)=>[s.name,f(E[i].P.fe)]),[['Average presentation',f(mean(v))],['Highest',f(Math.max(...v))],['Lowest',f(Math.min(...v))],['Scored',v.length+' of '+sc.st.length]])}
   /* 5. final score */
   if(finOk.length)table('Final score',['Name','In class','OJT','Evaluation','Final','Status'],sc.st.map((s,i)=>[s.name,f(E[i].P.ict),f(E[i].P.ojt),f(E[i].P.fe),f(fin[i]),fin[i]==null?'Incomplete':fin[i]>=E[i].k?'Passed':'Below '+E[i].k]));
   const ph=photos();for(let i=0;i<ph.length;i+=4)out.push({title:'Training evidence'+(ph.length>4?' ('+(i/4+1)+'/'+Math.ceil(ph.length/4)+')':''),photos:ph.slice(i,i+4)});
@@ -2618,7 +2625,7 @@ const logoOf=()=>{const l=DB&&DB[logoKey()];return l&&l.p?l.p:''};
 function logoHtml(){const p=logoOf(),c=S.ix.co.get(companyId());return p?'<div class="row"><img alt="Customer logo" src="'+p+'" style="height:70px;max-width:220px;object-fit:contain;background:#fff;border-radius:10px;padding:6px"><span>'+esc(c?c.name:'')+'</span><button class="btn soft" data-r="dellogo">Remove logo</button></div>':'<p class="muted">No logo yet'+(c?' for '+esc(c.name):'')+'. Use Customer logo above. It appears on the cover and in the header of every slide.</p>'}
 async function logoPng(file){const b=await createImageBitmap(file),c=document.createElement('canvas');for(let m=360;m>=80;m-=40){const k=Math.min(1,m/Math.max(b.width,b.height));c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);c.getContext('2d').drawImage(b,0,0,c.width,c.height);const u=c.toDataURL('image/png');if(u.length<48000)return u}throw new Error('This logo could not be made small enough.')}
 const rawUrl=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(new Error('Could not read the file.'));r.readAsDataURL(f)});
-const saveLogo=(p,file)=>guard('Saving logo',async()=>{const cid=companyId();if(!cid)throw new Error('Choose a company, class or student first.');const k=logoKey(),d={p};let err='';
+const saveLogo=(p,file,id)=>guard('Saving logo',async()=>{const cid=id||companyId();if(!cid)throw new Error('Choose a company, class or student first.');const k='logo_co:'+cid+'_0',d={p};let err='';
   if(file){try{const up=await run('uploadPhoto',file.name||'logo.png',file.size<4e6?await rawUrl(file):await big(file),'Logos');d.u=up.url;d.d=up.id}catch(e){err=errText(e)}}
   await run('icSave',k,d);DB[k]=d;render();if(err)showMsg('The logo is saved in the spreadsheet, but the copy in Google Drive failed: '+err)});
 const savePhoto=(i,p,file)=>guard('Saving photo',async()=>{const k='photo_'+sel+'_'+i,d={p};let err='';
@@ -2663,6 +2670,20 @@ NAV.push(['report','Reports','ph-presentation-chart']);TITLES.report='Reports';
 const side2=renderSide;
 renderSide=function(){side2();if(S.view!=='students'){const n=$('#nav .nav-sub');if(n)n.remove()}
   const b=$('#nav [data-v="report"]');if(b)b.insertAdjacentHTML('beforebegin','<div class="navgrp">Reporting</div>')};
+/* customer logo: company page and top bar */
+function coLogoCard(co){const l=DB&&DB['logo_co:'+co.id+'_0'],p=l&&l.p;return '<div class="card pad"><div class="card-h"><h2>Customer logo</h2></div><div class="row">'+(p?'<img alt="Customer logo" src="'+p+'" style="height:70px;max-width:220px;object-fit:contain;background:#fff;border-radius:10px;padding:6px">':'<span class="muted">No logo yet.</span>')+'<label class="btn primary">'+(p?'Change logo':'Upload logo')+'<input type="file" accept="image/*" data-cologo="'+esc(co.id)+'" hidden></label>'+(p?'<button type="button" class="btn soft" data-codel="'+esc(co.id)+'">Remove logo</button>':'')+'</div></div>'}
+const coView0=VIEWS.companies;
+VIEWS.companies=function(){const h=coView0(),co=!S.cNew&&S.ix.co.get(S.cSel);return co?h.replace('<details class="card coinfo">',()=>coLogoCard(co)+'<details class="card coinfo">'):h};
+document.addEventListener('change',e=>{const t=e.target,id=t.dataset&&t.dataset.cologo;if(id&&t.files[0]){const f=t.files[0];t.value='';logoPng(f).then(p=>saveLogo(p,f,id)).catch(x=>showMsg('Logo failed: '+errText(x)))}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-codel]');if(b)saveLogo('',null,b.dataset.codel)});
+function topLogo(){const el=$('#coLogo');let id='';try{
+  if(S.view==='companies')id=S.cNew?'':S.cSel;
+  else if(S.view==='report')id=companyId();
+  else{const c=S.ix.cl.get(cur);if(c&&/^(ic|ojtscore|feeval|cert)/.test(S.view))id=c.companyId}
+}catch(e){}
+  const l=id&&DB&&DB['logo_co:'+id+'_0'];el.hidden=!(l&&l.p);if(l&&l.p)el.src=l.p}
+new MutationObserver(topLogo).observe($('#view'),{childList:true});
+
 /* Corporate style, scorecard drill-down and usability */
 const css3=document.createElement('style');
 css3.textContent=`.ic button.kpi{border:0;text-align:left;font:inherit;color:#fff;cursor:pointer}.ic .kp>div{cursor:pointer}.ic .kpi small{display:block;opacity:.85;margin-top:4px}.icmodal{position:fixed;inset:0;z-index:900;background:rgba(2,6,23,.6);display:grid;place-items:center;padding:16px}.icmodal .ic{width:min(1100px,100%);max-height:90vh;overflow:auto;background:var(--soft);border-radius:18px;padding:18px;display:block}.icmodal .card{margin-top:12px;overflow:auto}`;
@@ -3456,7 +3477,7 @@ const ID_DICT={
 'Class setup':'Pengaturan kelas','Student dashboard':'Dasbor siswa','Students':'Siswa','Student':'Siswa','Companies':'Perusahaan','Company':'Perusahaan','Add journals':'Tambah jurnal',
 'Screening data':'Data screening','Rules & settings':'Aturan & pengaturan','User management':'Manajemen pengguna','Reports':'Laporan','Change history':'Riwayat perubahan',
 'Overall recap':'Rekap menyeluruh','Overview':'Ringkasan','Sign out':'Keluar','Sign in':'Masuk','Open spreadsheet':'Buka spreadsheet','Open the spreadsheet':'Buka spreadsheet',
-'JURNAL OJT':'JURNAL OJT','SCREENING SYSTEM':'SISTEM SCREENING','JURNAL OJT / SCREENING':'JURNAL OJT / SCREENING','Main menu':'Menu utama','Quick menu':'Menu cepat','More':'Lainnya',
+'CUSTOMER TRAINING':'CUSTOMER TRAINING','SCREENING SYSTEM':'SISTEM SCREENING','CUSTOMER TRAINING / SCREENING':'CUSTOMER TRAINING / SCREENING','Main menu':'Menu utama','Quick menu':'Menu cepat','More':'Lainnya',
 'Collapse or expand the menu':'Ciutkan atau buka menu','Database connection':'Koneksi database','Switch light or dark theme':'Ganti tema terang atau gelap','Switch theme':'Ganti tema',
 'Reload data':'Muat ulang data','Export all (.xlsx)':'Ekspor semua (.xlsx)','PDF report':'Laporan PDF','Template':'Template','Download template':'Unduh template',
 'Template: for companies that are not in Vocatic':'Template: untuk perusahaan yang tidak memakai Vocatic','Template pre-filled with this classroom and its participants':'Template yang sudah terisi kelas ini dan pesertanya',
