@@ -1183,8 +1183,8 @@ function viewUpload(){
     '<li><span class="n">2</span><span><b>Screened in the page</b><span class="muted">Duplicates and blank rows are flagged with a reason.</span></span></li>'+
     '<li><span class="n">3</span><span><b>Saved to your spreadsheet</b><span class="muted">The raw rows are stored, so nothing is lost.</span></span></li>'+
     '<li><span class="n">4</span><span><b>Ready to export</b><span class="muted">Open the student, classroom or company for the final report, gap days and charts.</span></span></li></ul></section></div>'+
-  (S.students.length?'<section class="card pad"><div class="card-h"><h2>Added so far</h2><span class="muted small">'+S.students.length+' student'+(S.students.length>1?'s':'')+'</span></div><div class="tablebox"><table class="rost"><thead><tr><th>Student</th><th>Company · Classroom</th><th>Source file</th><th class="num">Rows in</th></tr></thead><tbody>'+
-    S.students.map(st=>'<tr tabindex="0" data-a="open" data-id="'+esc(st.id)+'"><td><div class="tname">'+avatar(st.name,'sm')+'<b>'+esc(st.name)+'</b></div></td><td>'+esc(whereOf(st))+'</td><td>'+esc(st.source||'-')+'</td><td class="num">'+st.rows.length+'</td></tr>').join('')+'</tbody></table></div></section>':'');
+  (S.recent&&S.students.some(x=>S.recent.has(x.id))?'<section class="card pad"><div class="card-h"><h2>Added in this session</h2><span class="muted small">'+S.students.filter(x=>S.recent.has(x.id)).length+' student'+(S.students.filter(x=>S.recent.has(x.id)).length>1?'s':'')+'</span></div><div class="tablebox"><table class="rost"><thead><tr><th>Student</th><th>Company · Classroom</th><th>Source file</th><th class="num">Rows in</th></tr></thead><tbody>'+
+    S.students.filter(x=>S.recent&&S.recent.has(x.id)).map(st=>'<tr tabindex="0" data-a="open" data-id="'+esc(st.id)+'"><td><div class="tname">'+avatar(st.name,'sm')+'<b>'+esc(st.name)+'</b></div></td><td>'+esc(whereOf(st))+'</td><td>'+esc(st.source||'-')+'</td><td class="num">'+st.rows.length+'</td></tr>').join('')+'</tbody></table></div></section>':'');
 }
 function viewRules(){
   return '<div class="grid2"><section class="card pad"><div class="card-h"><h2>Screening rules</h2></div><ul class="flist">'+
@@ -1532,7 +1532,8 @@ const clsPathOf=st=>pathNames(st).filter(Boolean).join(' › ');
 const whereOf=st=>{const p=pathOf(st);return p.cl?(p.co?p.co.name+' · ':'')+p.cl.name:(st.lokasi||st.site||'-')};
 /* The period of a student: the one in the file (Vocatic) or, if there is none, the period of the classroom. */
 function periodOf(st){
-  const c=classOf(st);
+  const c=classOf(st),ip=c&&window.IC&&IC.DB&&IC.DB[c.id]&&IC.DB[c.id].periods,jp=ip&&ip.ojt;
+  if(jp&&jp.s&&jp.e)return{start:jp.s,end:jp.e,days:diffDays(jp.s,jp.e)+1};
   if(c&&c.period&&c.period.start&&c.period.end)return{start:c.period.start,end:c.period.end,days:diffDays(c.period.start,c.period.end)+1};
   return st.period||null;
 }
@@ -1797,7 +1798,7 @@ async function addPeople(clId,list){
   if(made.length){
     const ok=await guard('Saving participants',()=>run('saveStudentsBatch',made.map(st=>({meta:metaOf(st),rows:[]}))));
     if(!ok)return false;
-    S.students.push(...made);render();
+    S.students.push(...made);(S.recent=S.recent||new Set()).add(...made.map(x=>x.id));render();
   }
   const L=$('#ptList');if(L)L.innerHTML=ptListHtml(clId);
   toast(made.length+' added'+(skipped.length?', '+skipped.length+' already in this classroom ('+skipped.slice(0,3).join(', ')+(skipped.length>3?'...':'')+')':''));
@@ -2042,7 +2043,7 @@ async function asgSave(){
     st.id=id;st.nis=old?old.nis||'':'';st.unit=old?old.unit||'':'';
     const ok=await guard('Saving '+st.name,()=>pushStudent(st,'Saving '+st.name));
     if(!ok)continue;
-    const k=S.students.findIndex(x=>x.id===id);if(k>=0)S.students[k]=st;else S.students.push(st);
+    const k=S.students.findIndex(x=>x.id===id);if(k>=0)S.students[k]=st;else S.students.push(st);(S.recent=S.recent||new Set()).add(st.id);
     S.sel=id;S.addCount++;S.afterView=S.afterView||'students';render();
   }
   nextQueue();
@@ -2129,7 +2130,7 @@ async function runTemplate(){
     const flush=async()=>{
       if(!chunk.length)return;
       await run('saveStudentsBatch',chunk);
-      for(const st of built){const k=S.students.findIndex(x=>x.id===st.id);if(k>=0)S.students[k]=st;else S.students.push(st);students.push(st)}
+      for(const st of built){const k=S.students.findIndex(x=>x.id===st.id);if(k>=0)S.students[k]=st;else S.students.push(st);(S.recent=S.recent||new Set()).add(st.id);students.push(st)}
       chunk=[];built=[];weight=0;
     };
     for(const p of plan.people){
@@ -2384,8 +2385,8 @@ VIEWS.icscore=view((r,st)=>{
   if(!st.length)return head+'<div class="card">No participants in this class. Add them under Companies.</div>';
   if(tab==='ad')return head+'<div class="card"><p class="muted">Click a box to change it: H present, S sick, I permitted, A absent.</p><div class="scroll"><table><tr><th class="nm">Name</th>'+r.dates.map(d=>'<th>'+d.slice(8)+'/'+d.slice(5,7)+'</th>').join('')+'<th>Attendance</th></tr>'+st.map(s=>{const a=att(r,s.id);return '<tr><td class="nm">'+esc(s.name)+'</td>'+r.dates.map((d,i)=>{const c=(r.ad[s.id]||'')[i]||'-';return '<td><button class="day '+c+'" data-ic="day" data-s="'+esc(s.id)+'" data-i="'+i+'">'+(c==='-'?'':c)+'</button></td>'}).join('')+'<td><b>'+(a==null?'-':a.toFixed(0)+'%')+'</b></td></tr>'}).join('')+'</table></div></div>';
   if(!r.mods.length)return head+'<div class="card">Choose this class’s modules under Class setup first.</div>';
-  const res=st.map(s=>result(r,tab,s.id)),av=res.filter(x=>x.done).map(x=>x.avg);
-  return head+'<div class="card scroll"><table><tr><th class="nm">Name</th>'+r.mods.map(m=>'<th>'+esc(m.n)+'<br>KKM '+m.k+'</th>').join('')+'<th>Average</th><th>Rank</th><th>Status</th></tr>'+st.map((s,i)=>{const x=res[i];return '<tr><td class="nm">'+esc(s.name)+'<br><small class="muted">'+esc(s.nis)+'</small></td>'+r.mods.map(m=>{const v=score(r,tab,s.id,m.n);return '<td><input type="number" min="0" max="100" data-ic="score" data-s="'+esc(s.id)+'" data-m="'+esc(m.n)+'" value="'+v+'"'+(tab!=='pre'&&v!==''&&v<m.k?' class="low"':'')+'></td>'}).join('')+'<td><b>'+fx(x.avg)+'</b>'+(x.done||!x.n?'':'<br><small class="muted">'+x.n+' of '+x.m+' modules</small>')+'</td><td>'+(x.done?1+av.filter(a=>a>x.avg).length:'-')+'</td><td>'+(tab==='pre'?'<span class="pill">'+(x.done?'Complete':'Incomplete')+'</span>':tag(x))+'</td></tr>'}).join('')+'</table></div>';
+  const res=st.map(s=>result(r,tab,s.id)),av=res.filter(x=>x.done).map(x=>x.avg),ra=res.filter(x=>x.n).map(x=>x.avg);
+  return head+'<div class="card scroll"><table><tr><th class="nm">Name</th>'+r.mods.map(m=>'<th>'+esc(m.n)+'<br>KKM '+m.k+'</th>').join('')+'<th>Average</th><th>Rank</th><th>Status</th></tr>'+st.map((s,i)=>{const x=res[i];return '<tr><td class="nm">'+esc(s.name)+'<br><small class="muted">'+esc(s.nis)+'</small></td>'+r.mods.map(m=>{const v=score(r,tab,s.id,m.n);return '<td><input type="number" min="0" max="100" data-ic="score" data-s="'+esc(s.id)+'" data-m="'+esc(m.n)+'" value="'+v+'"'+(tab!=='pre'&&v!==''&&v<m.k?' class="low"':'')+'></td>'}).join('')+'<td><b>'+fx(x.avg)+'</b>'+(x.done||!x.n?'':'<br><small class="muted">'+x.n+' of '+x.m+' modules</small>')+'</td><td>'+(x.n?1+ra.filter(a=>a>x.avg).length+(x.done?'':'<sup title="Provisional: not every module has a score yet">*</sup>'):'-')+'</td><td>'+(tab==='pre'?'<span class="pill">'+(x.done?'Complete':'Incomplete')+'</span>':tag(x))+'</td></tr>'}).join('')+'</table></div>';
 });
 VIEWS.icsetup=view(r=>{
   const names=SUBJ.concat(r.mods.map(m=>m.n).filter(n=>!SUBJ.includes(n)));
@@ -2395,7 +2396,7 @@ VIEWS.icsetup=view(r=>{
 });
 function template(){
   const r=rec(cur),l=tab==='pr'?'Practical':tab==='pre'?'Pre-test':rec(cur).pp?'Post-test':'Theory';r.pre=r.pre||{};
-  const rows=[['NIS','Name',...r.mods.map(m=>m.n)]].concat(studs(cur).map(s=>[s.nis,s.name,...r.mods.map(m=>score(r,tab,s.id,m.n))]));
+  const rows=[['NIS','Name','Sub company',...r.mods.map(m=>m.n)]].concat(studs(cur).map(s=>[s.nis,s.name,s.sub||'',...r.mods.map(m=>score(r,tab,s.id,m.n))]));
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),l);
   XLSX.writeFile(wb,l+' - '+S.ix.cl.get(cur).name.replace(/[\\/:*?"<>|]/g,' ')+'.xlsx');
 }
@@ -2836,7 +2837,7 @@ const snap=o=>JSON.parse(JSON.stringify(o));
 /* ---- undo ---- */
 UNDO.deleteStudent=([id])=>{const st=S.students.find(s=>s.id===id);if(!st)return null;const s=snap(st);
   return {label:'Deleted '+s.name,restore:async()=>{const m=metaOf(s);m.rowCount=s.rows.length;
-    await run('saveStudentsBatch',[{meta:m,rows:s.rows.map(r=>[r.date,r.att,r.act,r.unit,r.hours,r.desc])}]);S.students.push(s);S.sel=s.id}}};
+    await run('saveStudentsBatch',[{meta:m,rows:s.rows.map(r=>[r.date,r.att,r.act,r.unit,r.hours,r.desc])}]);S.students.push(s);(S.recent=S.recent||new Set()).add(s.id);S.sel=s.id}}};
 UNDO.deleteClassroom=([id])=>{const c=S.ix.cl.get(id);if(!c)return null;const k=snap(c),ids=S.students.filter(s=>s.classroomId===id).map(s=>s.id);
   return {label:'Deleted classroom '+k.name,restore:async()=>{await run('saveClassroom',k);S.classrooms.push(k);reindex();
     for(const sid of ids){const s=S.students.find(x=>x.id===sid);if(s){await run('updateStudent',s.id,s.name,s.lokasi,s.nis,s.unit,id);s.classroomId=id}}}}};
@@ -3302,7 +3303,7 @@ render();
 "use strict";
 const ID_DICT={
 /* menu and pages */
-'To do':'Tugas','Overall dashboard':'Dasbor keseluruhan','Dashboard':'Dasbor','1. Preparation':'1. Persiapan','2. Input':'2. Input data','3. Reports':'3. Laporan','Settings':'Pengaturan','Back':'Kembali','Show':'Tampilkan','In Class Training':'Pelatihan di kelas','On The Job Training (OJT)':'Pelatihan di lapangan (OJT)','Overall':'Keseluruhan','By class':'Per kelas','OJT attendance':'Kehadiran OJT','Top participants':'Peserta terbaik','Next':'Lanjut','Days per participant':'Hari per peserta','Hours per participant':'Jam per peserta','Missing days per participant':'Hari kosong per peserta','average':'rata-rata','Avg days':'Rata-rata hari','Avg hours':'Rata-rata jam','Avg missing':'Rata-rata kosong','In class training':'Pelatihan di kelas','On the job training':'Pelatihan di lapangan (OJT)',
+'To do':'Tugas','Overall dashboard':'Dasbor keseluruhan','Dashboard':'Dasbor','1. Preparation':'1. Persiapan','2. Input':'2. Input data','3. Reports':'3. Laporan','Settings':'Pengaturan','Back':'Kembali','Added in this session':'Ditambahkan sesi ini','On the job training (OJT)':'Pelatihan di lapangan (OJT)','Period per phase':'Periode per fase','On the job training (OJT) journals':'Jurnal pelatihan di lapangan (OJT)','Show':'Tampilkan','In Class Training':'Pelatihan di kelas','On The Job Training (OJT)':'Pelatihan di lapangan (OJT)','Overall':'Keseluruhan','By class':'Per kelas','OJT attendance':'Kehadiran OJT','Top participants':'Peserta terbaik','Next':'Lanjut','Days per participant':'Hari per peserta','Hours per participant':'Jam per peserta','Missing days per participant':'Hari kosong per peserta','average':'rata-rata','Avg days':'Rata-rata hari','Avg hours':'Rata-rata jam','Avg missing':'Rata-rata kosong','In class training':'Pelatihan di kelas','On the job training':'Pelatihan di lapangan (OJT)',
 'Final evaluation':'Evaluasi akhir','Data checking':'Pemeriksaan data','Reporting':'Pelaporan','Class dashboard':'Dasbor kelas','Scores & attendance':'Nilai & kehadiran',
 'Class setup':'Pengaturan kelas','Student dashboard':'Dasbor siswa','Students':'Siswa','Student':'Siswa','Companies':'Perusahaan','Company':'Perusahaan','Add journals':'Tambah jurnal',
 'Screening data':'Data screening','Rules & settings':'Aturan & pengaturan','User management':'Manajemen pengguna','Reports':'Laporan','Change history':'Riwayat perubahan',
@@ -3663,6 +3664,51 @@ window.fetch=async(u,o)=>{let a='';try{a=JSON.parse(o.body).action||''}catch(e){
   finally{if(!--n)timer=setTimeout(()=>{show(bad?'fail':'done',bad?'Not saved':'Saved',bad?'Check the message on the page before trying again.':'Your data is in the spreadsheet.');timer=setTimeout(()=>box.className='',bad?3500:1300)},500)}};
 addEventListener('keydown',e=>{if(n){e.preventDefault();e.stopPropagation()}},true);
 addEventListener('beforeunload',e=>{if(n)e.preventDefault()});})();
+</script>
+<style>
+.phh{padding:10px 14px 4px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;opacity:.65;font-weight:700}
+#nav .phoff{opacity:.38;pointer-events:none;cursor:not-allowed;filter:grayscale(1)}
+.pcard .prow{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:8px 0}
+.pcard .prow b{min-width:170px}
+.ojtban{display:flex;gap:14px;align-items:center;padding:16px 20px;margin-bottom:16px;border-radius:16px;color:#fff;background:linear-gradient(100deg,#047857,#0e7490)}
+.ojtban b{display:block;font-size:20px}
+#toast9{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);z-index:9998;background:#1e1b4b;color:#fff;padding:14px 22px;border-radius:12px;display:none}
+</style>
+<div id="toast9"></div>
+<script>
+/* Input menu by phase, greyed out when the class does not take the phase */
+(()=>{const PHASES={icscore:'In class training',upload:'OJT',data:'OJT',feeval:'Final evaluation',cert:'Certification'};
+const toast=t=>{const e=document.getElementById('toast9');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',3500)};
+document.addEventListener('click',e=>{const b=e.target.closest('#nav .phoff');if(b){e.preventDefault();e.stopImmediatePropagation();return}
+  const c=e.target.closest('#nav [data-cert]');if(c){e.preventDefault();e.stopImmediatePropagation();toast('The Certification screen is not built yet.')}},true);
+const cur=()=>{const I=window.IC;return I&&I.DB&&I.cur&&I.DB[I.cur]?I.DB[I.cur].phases:null};
+new MutationObserver(()=>{const n=document.getElementById('nav');if(!n)return;
+ const f=n.querySelector('[data-v=feeval]');if(!f)return;const m=f.parentElement;
+ if(!m.querySelector('.phh')){
+  const h=t=>{const d=document.createElement('div');d.className='phh';d.textContent=t;return d};
+  const ic=m.querySelector('[data-v=icscore]'),up=m.querySelector('[data-v=upload]');
+  if(ic)ic.before(h('In class training'));if(up)up.before(h('On the job training (OJT)'));f.before(h('Final evaluation'));
+  const c=f.cloneNode(true);c.removeAttribute('data-v');c.setAttribute('data-cert','1');c.classList.remove('on');
+  const l=c.querySelector('.side-label')||c.lastElementChild;if(l)l.textContent='Certification';
+  f.after(h('Certification'),c)}
+ const ph=cur();
+ for(const [v,name] of Object.entries(PHASES)){const el=v==='cert'?m.querySelector('[data-cert]'):m.querySelector('[data-v='+v+']');if(el)el.classList.toggle('phoff',!!ph&&!ph.includes(name))}
+}).observe(document.body,{childList:true,subtree:true});
+/* Period for every phase, in Class setup */
+const PN=[['In class training','ic'],['OJT','ojt'],['Final evaluation','fe'],['Certification','cert']];
+new MutationObserver(()=>{const v=document.getElementById('view'),I=window.IC;
+ if(!v||!document.querySelector('#nav [data-v=icsetup].on')||!I||!I.DB||!I.DB[I.cur])return;
+ const r=I.DB[I.cur],per=r.periods=r.periods||{},sig=r.phases.join()+I.cur,old=v.querySelector('.pcard');
+ if(old&&old.dataset.sig===sig)return;if(old)old.remove();
+ const first=[...v.querySelectorAll('.card')].find(c=>/Phases this class takes/.test(c.textContent));if(!first)return;
+ const d=document.createElement('div');d.className='card pcard';d.dataset.sig=sig;
+ d.innerHTML='<h3>Period per phase</h3>'+PN.filter(x=>r.phases.includes(x[0])).map(([n,k])=>'<div class="prow"><b>'+n+'</b><input type="date" data-p="'+k+'" data-e="s" value="'+((per[k]||{}).s||'')+'" aria-label="'+n+' start"> to <input type="date" data-p="'+k+'" data-e="e" value="'+((per[k]||{}).e||'')+'" aria-label="'+n+' end"></div>').join('')+'<p class="muted small">The OJT period is used to count journal days and missing days. Press Save setup to keep it.</p>';
+ d.addEventListener('change',e=>{const t=e.target;if(!t.dataset.p)return;(per[t.dataset.p]=per[t.dataset.p]||{})[t.dataset.e]=t.value});
+ first.after(d)}).observe(document.body,{childList:true,subtree:true});
+/* Title on the journal upload page */
+new MutationObserver(()=>{const v=document.getElementById('view');
+ if(!v||!document.querySelector('#nav [data-v=upload].on')||v.querySelector('.ojtban'))return;
+ const b=document.createElement('div');b.className='ojtban';b.innerHTML='<i class="ph ph-hard-hat" style="font-size:38px"></i><div><b>On the job training (OJT) journals</b>Upload daily journals here. Scores for in class training go under Scores &amp; attendance.</div>';v.prepend(b)}).observe(document.body,{childList:true,subtree:true});})();
 </script>
 </body>
 </html>
