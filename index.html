@@ -3139,26 +3139,48 @@ VIEWS.ojtscore=()=>{
 const fsRows=(r,st,k)=>st.map(s=>{const p=parts(r,s.id),f=finalOf(r,s.id),c=v=>'<td>'+fx(v)+'</td>';
   return '<tr><td class="nm">'+esc(s.name)+(s.nis?'<br><small class="muted">'+esc(s.nis)+'</small>':'')+'</td>'+c(p.th)+c(p.pr)+'<td><b>'+fx(p.ict)+'</b></td>'+c(p.ojt)+c(p.fe)+'<td'+(f!==null&&f<k?' class="low"':'')+'><b>'+fx(f)+'</b></td><td>'+(f===null?'<span class="pill">Incomplete</span>':f>=k?'<span class="pill good">Passed</span>':'<span class="pill warn">Below '+k+'</span>')+'</td></tr>'}).join('');
 const fsSums=r=>{const w=fw(r),a=w.th+w.pr,b=w.ict+w.ojt+w.fe;return [a,b]};
+const FS={sel:''};
+function fsMain(r,id,s,k){
+  const w=fw(r),p=s?parts(r,s.id):{},f=s?finalOf(r,s.id):null,icOn=r.phases.includes(PHASE.ic),ojtOn=r.phases.includes(PHASE.ojt);
+  const inp=(key,dis)=>'<input type="number" min="0" max="100" data-fw="'+key+'" value="'+w[key]+'"'+dis+'>',dis=S.role==='viewer'?' disabled':'';
+  const a=w.th+w.pr,b=w.ict+w.ojt+w.fe,W=(icOn?w.ict:0)+(ojtOn?w.ojt:0)+w.fe||1;
+  const card=(t,key,note,body,tot,on)=>'<section class="card fsc'+(on?'':' off')+'"><div class="fsh"><h3>'+t+'</h3><span class="muted small">'+(on?'WEIGHT '+inp(key,dis)+' %':'NOT TURNED ON')+'</span></div><table><thead><tr><th>Component</th><th class="num">Weight</th><th class="num">Score</th><th class="num">Subtotal</th></tr></thead><tbody>'+body+'</tbody><tfoot><tr><td colspan="3">'+tot[0]+'</td><td class="num"><b>'+tot[1]+'</b></td></tr></tfoot></table></section>';
+  const row=(n,sub,wc,sc,subt)=>'<tr><td><b>'+n+'</b><br><small class="muted">'+sub+'</small></td><td class="num">'+wc+'</td><td class="num">'+sc+'</td><td class="num">'+subt+'</td></tr>';
+  const ts=w.th+w.pr||1;
+  const left=card('A. In class training','ict','',row('Theory','Average of theory tests',inp('th',dis)+' %',fx(p.th),p.th===undefined||p.th===null?'-':fx(p.th*w.th/ts))+row('Practical','Average of practical tests',inp('pr',dis)+' %',fx(p.pr),p.pr===undefined||p.pr===null?'-':fx(p.pr*w.pr/ts)),['Total In class training <span class="pill'+(a===100?'':' warn')+'" id="fwA">Theory + practical = '+a+'%</span>',fx(p.ict)],icOn)+
+   card('B. On the job training (OJT)','ojt','',row('OJT score','Typed in by you (0-100)','',s?'<input type="number" min="0" max="100" step="any" data-fx="ojt" value="'+esc((r.ojt||{})[s.id]??'')+'"'+dis+'>':'-',fx(p.ojt)),['Total OJT',fx(p.ojt)],ojtOn)+
+   card('C. Evaluation','fe','',row('Final presentation','From Final evaluation','','<span>'+fx(p.fe)+'</span>',fx(p.fe)),['Total Evaluation',fx(p.fe)],true);
+  const ln=(n,wt,v,on)=>'<div class="ln'+(on?'':' dim')+'"><span>'+n+' <small>× '+(on?Math.round(1000*wt/W)/10:0)+'%</small></span><b>'+(on?fx(v):'-')+'</b></div>';
+  const fin=studs(id).map(x=>finalOf(r,x.id)).filter(v=>v!==null);
+  const panel='<aside class="fsp"><h3>Summary</h3><select data-fw="sel" aria-label="Participant">'+studs(id).map(x=>'<option value="'+esc(x.id)+'"'+(s&&x.id===s.id?' selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select>'+
+    ln('In class training',w.ict,p.ict,icOn)+ln('OJT',w.ojt,p.ojt,ojtOn)+ln('Evaluation',w.fe,p.fe,true)+
+    '<div class="tot"><span>Final score</span><b>'+fx(f)+'</b></div>'+
+    '<div class="rs '+(f===null?'':f>=k?'ok':'no')+'">'+(f===null?'Incomplete: some scores are still empty':f>=k?'Passed (pass mark '+k+')':'Below the pass mark of '+k)+'</div>'+
+    '<div class="tl"><div><small>CLASS AVERAGE</small><b>'+fx(mean(fin))+'</b></div><div><small>PASSED</small><b>'+fin.filter(v=>v>=k).length+' of '+studs(id).length+'</b></div></div>'+
+    '<div class="muted small">Weights total '+b+'%'+(b===100?'':' (should be 100%)')+'</div></aside>';
+  return '<div class="fsl"><div>'+left+'</div>'+panel+'</div>';
+}
+function fsDraw(){
+  const m=document.getElementById('fsMain');if(!m)return;
+  const id=cid(),r=IC.rec(id),st=studs(id),k=kkm(id),sel=st.find(x=>x.id===FS.sel)||st[0],a=document.activeElement,key=a&&a.dataset&&(a.dataset.fw?'fw':a.dataset.fx?'fx':''),v=key?a.dataset[key]:'';
+  FS.sel=sel?sel.id:'';m.innerHTML=fsMain(r,id,sel,k);
+  const body=document.getElementById('fsBody');if(body)body.innerHTML=fsRows(r,st,k);
+  if(key){const el=m.querySelector('[data-'+(key==='fw'?'fw':'fx')+'="'+v+'"]');if(el)el.focus()}
+}
 VIEWS.finalscore=()=>{
   const g=gate();if(g)return g;
-  const id=cid(),c=S.ix.cl.get(id),r=IC.rec(id),st=studs(id),k=kkm(id),ro=S.role==='viewer',dis=ro?' disabled':'',w=fw(r),[a,b]=fsSums(r);
-  const inp=key=>'<input type="number" min="0" max="100" data-fw="'+key+'" value="'+w[key]+'"'+dis+'>';
-  const fin=st.map(s=>finalOf(r,s.id)).filter(v=>v!==null);
+  const id=cid(),c=S.ix.cl.get(id),r=IC.rec(id),st=studs(id),k=kkm(id),ro=S.role==='viewer',sel=st.find(x=>x.id===FS.sel)||st[0];FS.sel=sel?sel.id:'';
   return '<div class="ic fe"><div class="hero"><div><h2>Final score</h2>'+esc(cname(c))+'</div>'+picker(id)+'</div>'+
-    '<div class="card"><h3>Final score calculator (this class)</h3>'+
-    '<div class="row"><b>In class training score =</b> Theory '+inp('th')+' % + Practical '+inp('pr')+' % <span class="pill'+(a===100?'':' warn')+'" id="fwA">Total '+a+'%</span></div>'+
-    '<div class="row"><b>Final score =</b> In class training '+inp('ict')+' % + OJT '+inp('ojt')+' % + Evaluation '+inp('fe')+' % <span class="pill'+(b===100?'':' warn')+'" id="fwB">Total '+b+'%</span></div>'+
-    '<p class="muted small">Theory and practical come from Scores &amp; attendance, OJT from OJT scores, Evaluation from the final presentation score. The final score appears once all of them are filled in. Pass mark '+k+'.</p>'+
-    '<div class="row">'+(ro?'':'<button class="btn primary" data-fw="save">Save weights</button>')+'<button class="btn soft" data-fw="xls">Download Excel</button></div></div>'+
-    '<div class="grid">'+kpi('Participants',st.length,'in this class')+kpi('Final score ready',fin.length+' of '+st.length,(st.length-fin.length)+' incomplete')+kpi('Average final score',fx(mean(fin)),'0-100')+kpi('Passed',fin.filter(v=>v>=k).length,'pass mark '+k)+'</div>'+
-    (st.length?'<div class="card scroll"><table><thead><tr><th class="nm">Participant</th><th>Theory</th><th>Practical</th><th>In class training</th><th>OJT</th><th>Evaluation</th><th>Final score</th><th>Status</th></tr></thead><tbody id="fsBody">'+fsRows(r,st,k)+'</tbody></table></div>':'<div class="card">No participants in this class. Add them under Companies.</div>')+'</div>';
+    '<div class="row">'+(ro?'':'<button class="btn primary" data-fw="save">Save weights</button>')+'<button class="btn soft" data-fw="xls">Download Excel</button></div>'+
+    (st.length?'<div id="fsMain">'+fsMain(r,id,sel,k)+'</div><div class="card scroll"><table><thead><tr><th class="nm">Participant</th><th>Theory</th><th>Practical</th><th>In class training</th><th>OJT</th><th>Evaluation</th><th>Final score</th><th>Status</th></tr></thead><tbody id="fsBody">'+fsRows(r,st,k)+'</tbody></table></div>':'<div class="card">No participants in this class. Add them under Companies.</div>')+'</div>';
 };
 TITLES.ojtscore='OJT scores';TITLES.finalscore='Final score';
 NAV.splice(NAV.findIndex(x=>x[0]==='feeval')+1,0,['ojtscore','OJT scores','ph-medal'],['finalscore','Final score','ph-calculator']);
 document.addEventListener('input',e=>{const t=e.target,d=t.dataset||{};
   if(d.ox&&d.ox!=='save'){const x=IC.rec(cid());x.ojtx=x.ojtx||{};const sid=t.closest('tr').dataset.sid;(x.ojtx[sid]=x.ojtx[sid]||{})[d.ox]=t.value}
-  if(d.fw&&d.fw!=='save'&&d.fw!=='xls'){const id=cid(),r=IC.rec(id);r.fw=fw(r);r.fw[d.fw]=Number(t.value)||0;const [a,b]=fsSums(r),A=document.getElementById('fwA'),B=document.getElementById('fwB'),body=document.getElementById('fsBody');
-    if(A){A.textContent='Total '+a+'%';A.classList.toggle('warn',a!==100)}if(B){B.textContent='Total '+b+'%';B.classList.toggle('warn',b!==100)}if(body)body.innerHTML=fsRows(r,studs(id),kkm(id))}});
+  if(d.fw==='sel'){FS.sel=t.value;fsDraw();return}
+  if(d.fw&&d.fw!=='save'&&d.fw!=='xls'){const r=IC.rec(cid());r.fw=fw(r);r.fw[d.fw]=Number(t.value)||0;fsDraw()}
+  if(d.fx==='ojt'&&document.getElementById('fsMain'))setTimeout(fsDraw,0)});
 document.addEventListener('click',e=>{
   if(e.target.closest('[data-ox="save"],[data-fw="save"]'))IC.persist(cid()).catch(()=>{});
   if(e.target.closest('[data-fw="xls"]')){const id=cid(),r=IC.rec(id),k=kkm(id),f=v=>v===null?'':+v.toFixed(1);
@@ -3820,5 +3842,30 @@ document.addEventListener('click',e=>{if(e.target.closest('#view .day,#view [dat
 document.getElementById('stay9').onclick=()=>{pend=null;box.classList.remove('on')};
 document.getElementById('go9').onclick=()=>{window.__dirty=false;box.classList.remove('on');const t=pend;pend=null;if(t)t.click()};})();
 </script>
+<style>
+.fsl{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start;margin:16px 0}
+@media(max-width:900px){.fsl{grid-template-columns:1fr}}
+.fsc{padding:0;overflow:hidden;margin-bottom:16px}
+.fsc.off{opacity:.5}
+.fsh{display:flex;justify-content:space-between;align-items:center;padding:16px 22px;background:linear-gradient(100deg,#e0e7ff,#ede9fe);color:#3730a3}
+.fsh h3{margin:0;color:#3730a3}.fsh input{width:70px;text-align:right}
+.fsc table{width:100%;border-collapse:collapse}
+.fsc th{text-align:left;font-size:12px;letter-spacing:.05em;text-transform:uppercase;opacity:.7;padding:12px 22px}
+.fsc td{padding:14px 22px;border-top:1px solid rgba(128,128,128,.18);vertical-align:middle}
+.fsc .num{text-align:right}.fsc td input{width:90px;text-align:right}
+.fsc tfoot td{background:rgba(99,102,241,.07);font-weight:600}
+.fsp{position:sticky;top:90px;background:#0f172a;color:#e2e8f0;border-radius:24px;padding:26px}
+.fsp h3{color:#fff;margin:0 0 14px;font-size:24px}
+.fsp select{width:100%;margin-bottom:12px;border-radius:12px;padding:10px;background:#1e293b;color:#fff;border:1px solid #334155}
+.fsp .ln{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #1e293b}
+.fsp .ln small{opacity:.6}.fsp .ln.dim{opacity:.4}.fsp .ln b{color:#fff}
+.fsp .tot{display:flex;justify-content:space-between;align-items:center;margin:16px 0 10px;font-weight:700;color:#fff}
+.fsp .tot b{font-size:40px;color:#4ade80}
+.fsp .rs{padding:12px 14px;border-radius:14px;background:#1e293b;margin-bottom:14px;font-size:14px}
+.fsp .rs.ok{background:#052e1c;border:1px solid #16a34a;color:#86efac}.fsp .rs.no{background:#2a0f10;border:1px solid #dc2626;color:#fca5a5}
+.fsp .tl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.fsp .tl div{background:#1e293b;border:1px solid #334155;border-radius:14px;padding:12px}
+.fsp .tl small{display:block;font-size:10px;letter-spacing:.06em;opacity:.7}.fsp .tl b{font-size:20px;color:#fff}
+</style>
 </body>
 </html>
