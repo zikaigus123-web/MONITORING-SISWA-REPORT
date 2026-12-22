@@ -539,7 +539,7 @@ body.role-pic :is([data-a=areasDlg],[data-a=clearAll],[data-v=rules],.zone){disp
 /* ============ CONFIG ============ */
 const CONFIG={
   // Apps Script web app URL (ends with /exec). Deploy: Execute as Me, Who has access: Anyone.
-  API_URL:"https://script.google.com/macros/s/AKfycbwZo-cPf1RdwMGA7Noda7n-EIZxZqi4f_oRMdw9H1PqLGBlJpozZVNyEk4-OdFMoCKH/exec"
+  API_URL:"https://script.google.com/macros/s/AKfycbysnrxlhya0eFQTNZ8-AfLUieE36qaiC7YR2qDN1oWykgYglYMhTvie5T3wfgLySQ4U/exec"
 };
 
 /* ---------- helpers ---------- */
@@ -1794,7 +1794,7 @@ async function addPeople(clId,list){
   for(const p of list){
     const dup=S.students.concat(made).find(s=>s.classroomId===clId&&(p.nis&&s.nis?s.nis===p.nis:slug(s.name)===slug(p.name)));
     if(dup){if(p.sub&&p.sub!==dup.sub&&S.students.includes(dup)){dup.sub=p.sub;guard('Saving',()=>run('saveStudentsBatch',[{meta:metaOf(dup),rows:null}]))}skipped.push(p.name);continue}
-    made.push({id:uniqueStuId(p.name,S.students.concat(made)),name:p.name,lokasi:co.name,site:'',source:'Manual',period:null,rows:[],nis:p.nis,unit:p.unit,sub:p.sub||(p.old&&p.old.sub)||'',classroomId:clId});
+    made.push({id:uniqueStuId(p.name,S.students.concat(made)),name:p.name,lokasi:p.lokasi||co.name,site:'',source:'Manual',period:null,rows:[],nis:p.nis,unit:p.unit,sub:p.sub||(p.old&&p.old.sub)||'',classroomId:clId});
   }
   if(made.length){
     const ok=await guard('Saving participants',()=>run('saveStudentsBatch',made.map(st=>({meta:metaOf(st),rows:[]}))));
@@ -1898,10 +1898,10 @@ function parseTemplate(sheets,fname){
   if(hdr<0)t.errors.push('The participant table (NAMA, NIS, UNIT) was not found.');
   else{
     const low=(a[hdr]||[]).map(x=>cellStr(x).toLowerCase());
-    const cN=low.findIndex(x=>x==='nama'||x==='name'),cI=low.indexOf('nis'),cU=low.findIndex(x=>x.startsWith('unit')),cS=low.findIndex(x=>x.startsWith('sub'));
+    const cN=low.findIndex(x=>x==='nama'||x==='name'),cI=low.indexOf('nis'),cU=low.findIndex(x=>x.startsWith('unit')),cS=low.findIndex(x=>x.startsWith('sub')),cL=low.findIndex(x=>x.startsWith('lok'));
     for(let i=hdr+1;i<a.length;i++){
       const r=a[i]||[],name=cellStr(r[cN]);if(!name)continue;
-      const p={name,nis:cellStr(r[cI]),unit:cU>=0?cellStr(r[cU]):'',sub:cS>=0?cellStr(r[cS]):''};
+      const p={name,nis:cellStr(r[cI]),unit:cU>=0?cellStr(r[cU]):'',sub:cS>=0?cellStr(r[cS]):'',lokasi:cL>=0?cellStr(r[cL]):''};
       if(isExample(name)){t.ignoredNis.add(p.nis);continue}
       t.people.push(p);
     }
@@ -1972,12 +1972,12 @@ function buildTemplate(cl){
   for(let i=0;i<5;i++)T.push([i===0?L('MODUL'):L(''),I(mods[i]||'')]);
   T.push([L('LEARNING HOURS PER DAY'),cl&&cl.hoursPerDay?I(cl.hoursPerDay,9):I('',9)]);
   T.push([]);
-  T.push([{v:'NAMA',s:10},{v:'NIS',s:10},{v:'UNIT',s:10},{v:'SUB PERUSAHAAN',s:10}]);
+  T.push([{v:'NAMA',s:10},{v:'NIS',s:10},{v:'UNIT',s:10},{v:'SUB PERUSAHAAN',s:10},{v:'LOKASI',s:10}]);
   const n=Math.max(30,ppl.length+5);
   for(let i=0;i<n;i++){
     const p=ppl[i];
-    if(p)T.push([I(p.name),I(p.nis||''),I(p.unit||''),I(p.sub||'')]);
-    else if(!cl&&i===0)T.push([I('Contoh Siswa (contoh)'),I('12345'),I('Excavator PC200'),I('PT F')]);
+    if(p)T.push([I(p.name),I(p.nis||''),I(p.unit||''),I(p.sub||''),I(p.lokasi||'')]);
+    else if(!cl&&i===0)T.push([I('Contoh Siswa (contoh)'),I('12345'),I('Excavator PC200'),I('PT F'),I('PT ABC')]);
     else T.push([I(''),I(''),I('')]);
   }
   const D=[[{v:'Tanggal',s:1},{v:'NIS',s:1},{v:'Nama',s:1},{v:'Kehadiran',s:1},{v:'Kegiatan',s:1},{v:'Unit / Alat Berat',s:1},{v:'Durasi',s:1},{v:'Deskripsi',s:1}]];
@@ -2136,7 +2136,7 @@ async function runTemplate(){
     };
     for(const p of plan.people){
       const old=p.old;
-      const st={id:p.id,name:p.name,lokasi:company.name,site:'',source:tpl.source,period:null,nis:p.nis,unit:p.unit,sub:p.sub||(p.old&&p.old.sub)||'',classroomId:cls.id,rows:p.rowsGiven?p.rows:(old?old.rows:[])};
+      const st={id:p.id,name:p.name,lokasi:p.lokasi||company.name,site:'',source:tpl.source,period:null,nis:p.nis,unit:p.unit,sub:p.sub||(p.old&&p.old.sub)||'',classroomId:cls.id,rows:p.rowsGiven?p.rows:(old?old.rows:[])};
       if(old&&!p.rowsGiven){st.source=old.source;st.period=old.period;st.site=old.site;st.lokasi=old.lokasi}
       built.push(st);chunk.push({meta:metaOf(st),rows:p.rowsGiven?p.rows.map(rowArr):(old?null:[])});weight+=(p.rowsGiven?p.rows.length:0)+6;
       setStatus('Importing '+cls.name+': '+(students.length+built.length)+' of '+plan.people.length+' participants');
@@ -2465,7 +2465,7 @@ function scope(){
   if(s)return {t,name:s.name,st:[s]};
   sel='cl:'+cur;return scope();
 }
-const photos=()=>[0,1,2,3].map(i=>(DB['photo_'+sel+'_'+i]||{}).p).filter(Boolean);
+const photos=()=>[0,1,2,3,4,5,6,7].map(i=>(DB['photo_'+sel+'_'+i]||{}).p).filter(Boolean);
 function line(s){
   const has=S.ix.cl.has(s.classroomId),r=has?rec(s.classroomId):null,a=has?att(r,s.id):null;
   return {t:has?result(r,'sc',s.id):{},p:has?result(r,'pr',s.id):{},a,days:new Set(s.rows.map(x=>x.date)).size,hours:s.rows.reduce((n,x)=>n+(x.hours||0),0)};
@@ -2528,27 +2528,39 @@ function sg(c){
   return '<div class="gbox"><div class="gt">'+esc(c.title)+'</div>'+g+(c.note?'<div class="nt">'+esc(c.note)+'</div>':'')+'</div>';
 }
 function slides(){
-  const sc=scope(),l=sc.st.map(line),f=v=>v==null?'-':v.toFixed(1),a=mean(l.map(x=>x.a));
-  const out=[{cover:1,title:'Training report',sub:sc.name+', '+new Date().toLocaleDateString('en-GB')}];
-  const g=charts(sc.st,sc.t==='st');
-  out.push({title:'Overview',kpis:[['Participants',sc.st.length],['Theory',f(mean(l.map(x=>x.t.avg)))],['Practical',f(mean(l.map(x=>x.p.avg)))],['Attendance',a==null?'-':a.toFixed(0)+'%'],[sc.t==='st'?'OJT hours':'Avg OJT hours',f(l.reduce((n,x)=>n+x.hours,0)/(l.length||1))]],charts:g.slice(0,sc.t==='st'?1:2)});
-  if(g.length>2)out.push({title:'Results and attendance',charts:g.slice(2)});
+  deckLogo=logoOf();const sc=scope(),l=sc.st.map(line),f=v=>v==null||!isFinite(v)?'-':v.toFixed(1),a=mean(l.map(x=>x.a)),FS=window.__fs,one=sc.t==='st';
+  const E=sc.st.map(s=>{const r=S.ix.cl.has(s.classroomId)&&rec(s.classroomId);return {P:r&&FS?FS.parts(r,s.id):{},F:r&&FS?FS.finalOf(r,s.id):null,A:an(s),k:r&&FS?FS.kkm(s.classroomId):70}});
+  const av=k=>mean(E.map(e=>e.P[k]).filter(v=>v!=null)),has=k=>E.some(e=>e.P[k]!=null);
+  const names=sc.st.map(x=>x.name.split(' ')[0]),bar=(title,vals,nm)=>({type:'bar',title,labels:names,series:[[nm,vals.map(v=>v==null?null:+v.toFixed(1))]]});
+  const out=[{cover:1,title:'Training report',sub:sc.name+', '+new Date().toLocaleDateString('en-GB')}],g=charts(sc.st,one);
   const table=(title,head,rows)=>{for(let i=0;i<rows.length;i+=10)out.push({title,rows:[head,...rows.slice(i,i+10)]})};
-  if(sc.t==='st'){const s=sc.st[0],r=S.ix.cl.has(s.classroomId)&&rec(s.classroomId);
-    if(r)table('Module scores',['Module','KKM','Theory','Practical'],r.mods.map(m=>[m.n,m.k,score(r,'sc',s.id,m.n),score(r,'pr',s.id,m.n)]));
-  }else table('Participant results',['Name','Theory','Practical','Attendance','OJT hours','Remedial'],sc.st.map((s,i)=>[s.name,f(l[i].t.avg),f(l[i].p.avg),l[i].a==null?'-':l[i].a.toFixed(0)+'%',f(l[i].hours),l[i].t.rem||l[i].p.rem?'Yes':'No']));
-  const av=adv(sc.st);if(av.rows.length){out.push({title:'Advancement of knowledge',kpis:av.kpis,charts:[av.chart]});table('Improvement per participant',av.table[0],av.table.slice(1))}
-  if(photos().length)out.push({title:'Activity photos',photos:photos()});
-    out.forEach(o=>{if(o.charts)o.charts=o.charts.map(c=>Object.assign({},c,{series:c.series.filter(q=>q[1].some(v=>v))})).filter(c=>c.series.length)});
-  const top=sc.t==='st'?[]:sc.st.map((x,i)=>[x.name,mean([l[i].t.avg,l[i].p.avg])]).filter(x=>x[1]!=null).sort((a,b)=>b[1]-a[1]).slice(0,3);
-  if(top.length)out.splice(2,0,{title:'Top participants',top});
-  if(sc.t!=='st'&&l.some(x=>x.hours>0))out.push({title:'OJT hours',charts:[{type:'bar',title:'OJT hours per participant',labels:sc.st.map(x=>x.name.split(' ')[0]),series:[['Hours',l.map(x=>Math.round(x.hours))]]}]});
-  out.forEach(o=>{if(o.charts)o.charts=o.charts.map(rank)});
+  const fin=E.map(e=>e.F),finOk=fin.filter(v=>v!=null);
+  /* 1. overall dashboard */
+  out.push({title:'Overall dashboard',kpis:[['Participants',sc.st.length],['In class training',f(av('ict'))],['OJT score',f(av('ojt'))],['Evaluation',f(av('fe'))],['Final score',f(mean(finOk))]],charts:finOk.length&&!one?[bar('Final score per participant',fin,'Final score')]:g.slice(0,one?1:2)});
+  const top=one?[]:sc.st.map((x,i)=>[x.name,fin[i]!=null?fin[i]:mean([l[i].t.avg,l[i].p.avg])]).filter(x=>x[1]!=null).sort((x,y)=>y[1]-x[1]).slice(0,3);
+  if(top.length)out.push({title:finOk.length?'Top participants (final score)':'Top participants',top});
+  /* 2. in class training */
+  out.push({title:'In class training',kpis:[['Theory',f(av('th'))],['Practical',f(av('pr'))],['In class score',f(av('ict'))],['Attendance',a==null?'-':a.toFixed(0)+'%']],charts:g.slice(0,one?1:2)});
+  if(g.length>2)out.push({title:'In class training: results and attendance',charts:g.slice(2)});
+  if(one){const s=sc.st[0],r=S.ix.cl.has(s.classroomId)&&rec(s.classroomId);if(r)table('In class training: module scores',['Module','KKM','Theory','Practical'],r.mods.map(m=>[m.n,m.k,score(r,'sc',s.id,m.n),score(r,'pr',s.id,m.n)]))}
+  else table('In class training: participants',['Name','Theory','Practical','Attendance','Remedial'],sc.st.map((s,i)=>[s.name,f(l[i].t.avg),f(l[i].p.avg),l[i].a==null?'-':l[i].a.toFixed(0)+'%',l[i].t.rem||l[i].p.rem?'Yes':'No']));
+  const ad=adv(sc.st);if(ad.rows.length){out.push({title:'In class training: advancement of knowledge',kpis:ad.kpis,charts:[ad.chart]});table('In class training: improvement',ad.table[0],ad.table.slice(1))}
+  /* 3. on the job training */
+  const days=E.map(e=>e.A.dates.length),elapsed=E.reduce((n,e)=>n+(e.A.elapsed||0),0),oc=[];
+  if(l.some(x=>x.hours>0))oc.push({type:'bar',title:'OJT hours per participant',labels:names,series:[['Hours',l.map(x=>Math.round(x.hours))]]});
+  if(has('ojt'))oc.push(bar('OJT score per participant',E.map(e=>e.P.ojt),'OJT score'));
+  out.push({title:'On the job training (OJT)',kpis:[['Avg journal days',Math.round(mean(days)||0)],[one?'OJT hours':'Avg OJT hours',f(l.reduce((n,x)=>n+x.hours,0)/(l.length||1))],['Journal coverage',elapsed?Math.round(100*days.reduce((x,y)=>x+y,0)/elapsed)+'%':'-'],['OJT score',f(av('ojt'))]],charts:oc});
+  /* 4. evaluation */
+  if(has('fe')){const v=E.map(e=>e.P.fe).filter(x=>x!=null);out.push({title:'Evaluation',kpis:[['Average presentation',f(mean(v))],['Highest',f(Math.max(...v))],['Lowest',f(Math.min(...v))],['Scored',v.length+' of '+sc.st.length]],charts:[bar('Presentation score per participant',E.map(e=>e.P.fe),'Score')]})}
+  /* 5. final score */
+  if(finOk.length)table('Final score',['Name','In class','OJT','Evaluation','Final','Status'],sc.st.map((s,i)=>[s.name,f(E[i].P.ict),f(E[i].P.ojt),f(E[i].P.fe),f(fin[i]),fin[i]==null?'Incomplete':fin[i]>=E[i].k?'Passed':'Below '+E[i].k]));
+  const ph=photos();for(let i=0;i<ph.length;i+=4)out.push({title:'Training evidence'+(ph.length>4?' ('+(i/4+1)+'/'+Math.ceil(ph.length/4)+')':''),photos:ph.slice(i,i+4)});
+  out.forEach(o=>{if(o.charts)o.charts=o.charts.map(c=>Object.assign({},c,{series:c.series.filter(q=>q[1].some(v=>v))})).filter(c=>c.series.length).map(rank)});
   return out.filter(o=>!o.charts||o.charts.length||o.kpis);
 }
 const kpis=k=>'<div class="kp">'+k.map((x,i)=>'<div tabindex="0" role="button" data-d="'+x[0]+'" style="background:'+COL[[0,4,1,2,3][i]]+'">'+x[0]+'<b>'+x[1]+'</b></div>').join('')+'</div>';
 const tbl=rows=>'<table class="tb">'+rows.map((r,i)=>'<tr>'+r.map(c=>i?'<td>'+esc(c)+'</td>':'<th>'+esc(c)+'</th>').join('')+'</tr>').join('')+'</table>';
-const html=s=>'<div class="stage'+(s.cover?' cover':'')+'"><div class="st">'+esc(s.title)+'</div>'+(s.sub?'<div class="su">'+esc(s.sub)+'</div>':'')+(s.kpis?kpis(s.kpis):'')+(s.charts?'<div class="gg">'+s.charts.map(sg).join('')+'</div>':'')+(s.top?'<div class="pods">'+s.top.map((x,i)=>'<div class="pd p'+i+'"><i>'+['🥇','🥈','🥉'][i]+'</i><span>'+esc(x[0])+'</span><b>'+x[1].toFixed(1)+'</b></div>').join('')+'</div>':'')+(s.rows?tbl(s.rows):'')+(s.photos?'<div class="pg">'+s.photos.map(p=>'<img alt="Activity photo" src="'+p+'">').join('')+'</div>':'')+'</div>';
+const html=s=>'<div class="stage'+(s.cover?' cover':'')+'">'+(deckLogo?'<img class="lg9" alt="Customer logo" src="'+deckLogo+'">':'')+'<div class="st">'+esc(s.title)+'</div>'+(s.sub?'<div class="su">'+esc(s.sub)+'</div>':'')+(s.kpis?kpis(s.kpis):'')+(s.charts?'<div class="gg">'+s.charts.map(sg).join('')+'</div>':'')+(s.top?'<div class="pods">'+s.top.map((x,i)=>'<div class="pd p'+i+'"><i>'+['🥇','🥈','🥉'][i]+'</i><span>'+esc(x[0])+'</span><b>'+x[1].toFixed(1)+'</b></div>').join('')+'</div>':'')+(s.rows?tbl(s.rows):'')+(s.photos?'<div class="pg">'+s.photos.map(p=>'<img alt="Activity photo" src="'+p+'">').join('')+'</div>':'')+'</div>';
 function fit(){const o=$('#show .stage');if(o)o.style.transform='scale('+Math.min((innerWidth-32)/1280,(innerHeight-90)/720)+')'}
 function show(){
   let o=$('#show');if(!o){o=document.createElement('div');o.id='show';o.className='show';document.body.appendChild(o)}
@@ -2564,9 +2576,11 @@ function pptx(){
   all.forEach((s,n)=>{const d=p.addSlide(),box=(x,y,w,h,c)=>d.addShape('rect',{x,y,w,h,fill:{color:c},line:{color:c}}),
     text=(t,o)=>d.addText(t,Object.assign({fontFace:F,color:INK,margin:0},o));
     if(s.cover){d.background={color:INK};box(9.6,0,3.73,7.5,ACC);box(9.6,5.6,3.73,1.9,AMB);box(.8,2.1,1.2,.1,AMB);
+      if(deckLogo){box(9.9,.45,3.1,1.5,'FFFFFF');d.addImage({data:deckLogo,x:10,y:.55,w:2.9,h:1.3,sizing:{type:'contain',w:2.9,h:1.3}})}
       text(s.title,{x:.8,y:2.45,w:8.4,h:1.1,fontSize:50,bold:true,color:'FFFFFF'});text(s.sub,{x:.8,y:3.65,w:8.4,h:.8,fontSize:20,color:'C7D2FE'});return}
     d.background={color:'F1F0FB'};box(0,0,13.33,1.1,INK);box(9.3,0,4.03,1.1,ACC);box(0,1.1,13.33,.07,AMB);
-    text(s.title,{x:.6,y:.22,w:11.8,h:.65,fontSize:28,bold:true,color:'FFFFFF'});
+    text(s.title,{x:.6,y:.22,w:10.1,h:.65,fontSize:28,bold:true,color:'FFFFFF'});
+    if(deckLogo){box(10.9,.12,2.2,.86,'FFFFFF');d.addImage({data:deckLogo,x:11,y:.17,w:2.0,h:.76,sizing:{type:'contain',w:2.0,h:.76}})}
     box(.6,6.95,12.13,.01,LINE);text(name,{x:.6,y:7.05,w:9,h:.3,fontSize:10,color:MUT});text((n+1)+' / '+all.length,{x:11.2,y:7.05,w:1.53,h:.3,fontSize:10,color:MUT,align:'right'});
     let top=1.35;
     if(s.kpis){const w=(12.13-.2*(s.kpis.length-1))/s.kpis.length;
@@ -2596,7 +2610,20 @@ async function shrink(file){
   for(let w=800;w>200;w-=100){const k=Math.min(1,w/b.width);c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);const u=c.toDataURL('image/jpeg',.7);if(u.length<48000)return u}
   throw new Error('This photo could not be made small enough.');
 }
-const savePhoto=(i,p)=>guard('Saving photo',async()=>{const k='photo_'+sel+'_'+i;await run('icSave',k,{p});DB[k]={p};render()});
+async function big(file){const b=await createImageBitmap(file),c=document.createElement('canvas'),k=Math.min(1,1600/Math.max(b.width,b.height));c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.85)}
+let deckLogo='';
+function companyId(){const t=sel.slice(0,2),id=sel.slice(3);if(t==='co')return id;if(t==='cl'){const c=S.ix.cl.get(id);return c?c.companyId:''}const st=S.students.find(x=>x.id===id),c=st&&S.ix.cl.get(st.classroomId);return c?c.companyId:''}
+const logoKey=()=>'logo_co:'+companyId()+'_0';
+const logoOf=()=>{const l=DB&&DB[logoKey()];return l&&l.p?l.p:''};
+function logoHtml(){const p=logoOf(),c=S.ix.co.get(companyId());return p?'<div class="row"><img alt="Customer logo" src="'+p+'" style="height:70px;max-width:220px;object-fit:contain;background:#fff;border-radius:10px;padding:6px"><span>'+esc(c?c.name:'')+'</span><button class="btn soft" data-r="dellogo">Remove logo</button></div>':'<p class="muted">No logo yet'+(c?' for '+esc(c.name):'')+'. Use Customer logo above. It appears on the cover and in the header of every slide.</p>'}
+async function logoPng(file){const b=await createImageBitmap(file),c=document.createElement('canvas');for(let m=360;m>=80;m-=40){const k=Math.min(1,m/Math.max(b.width,b.height));c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);c.getContext('2d').drawImage(b,0,0,c.width,c.height);const u=c.toDataURL('image/png');if(u.length<48000)return u}throw new Error('This logo could not be made small enough.')}
+const rawUrl=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(new Error('Could not read the file.'));r.readAsDataURL(f)});
+const saveLogo=(p,file)=>guard('Saving logo',async()=>{const cid=companyId();if(!cid)throw new Error('Choose a company, class or student first.');const k=logoKey(),d={p};let err='';
+  if(file){try{const up=await run('uploadPhoto',file.name||'logo.png',file.size<4e6?await rawUrl(file):await big(file),'Logos');d.u=up.url;d.d=up.id}catch(e){err=errText(e)}}
+  await run('icSave',k,d);DB[k]=d;render();if(err)showMsg('The logo is saved in the spreadsheet, but the copy in Google Drive failed: '+err)});
+const savePhoto=(i,p,file)=>guard('Saving photo',async()=>{const k='photo_'+sel+'_'+i,d={p};let err='';
+  if(file){try{const up=await run('uploadPhoto',file.name||'photo.jpg',await big(file),scope().name);d.u=up.url;d.d=up.id}catch(e){err=errText(e)}}
+  await run('icSave',k,d);DB[k]=d;render();if(err)showMsg('The photo is saved in the spreadsheet, but the copy in Google Drive failed: '+err)});
 ['icdash','icscore','icsetup'].forEach(v=>{const base=VIEWS[v];VIEWS[v]=()=>{
   const h=base();if(!DB||!S.ix.cl.has(cur))return h;
   const c=S.ix.cl.get(cur),r=rec(cur);
@@ -2607,21 +2634,20 @@ VIEWS.report=view(()=>{
   scope();
   const o=(v,n)=>'<option value="'+esc(v)+'"'+(v===sel?' selected':'')+'>'+esc(n)+'</option>',g=(l,a)=>'<optgroup label="'+l+'">'+a.join('')+'</optgroup>';
   const ids=[...new Set(S.classrooms.map(c=>c.companyId))],deckNow=slides(),ov=deckNow[1];
-  const shots=[0,1,2,3].map(i=>{const p=(DB['photo_'+sel+'_'+i]||{}).p;return p?'<figure><img alt="Activity photo" src="'+p+'"><button class="btn soft" data-r="del" data-i="'+i+'">Remove</button></figure>':''}).join('');
+  const shots=[0,1,2,3,4,5,6,7].map(i=>{const ph=DB['photo_'+sel+'_'+i]||{},p=ph.p;return p?'<figure><img alt="Activity photo" src="'+p+'">'+(ph.u?'<a href="'+esc(ph.u)+'" target="_blank" rel="noopener">Open original in Google Drive</a>':'')+'<button class="btn soft" data-r="del" data-i="'+i+'">Remove</button></figure>':''}).join('');
   return '<div class="hero"><div><h2>Reports</h2>'+esc(scope().name)+'</div><select data-r="sel" aria-label="Report for">'+g('Company',ids.map(i=>o('co:'+i,(S.ix.co.get(i)||{}).name||i)))+g('Classroom',S.classrooms.map(c=>o('cl:'+c.id,coName(c)+' / '+c.name)))+g('Student',S.students.map(s=>o('st:'+s.id,s.name)))+'</select></div>'+
-  '<div class="row"><button class="btn primary" data-r="play">Start slideshow</button><button class="btn soft" data-r="pptx">Download PowerPoint</button><label class="btn soft">Attach photo<input type="file" accept="image/*" data-r="file" hidden></label></div>'+
+  '<div class="row"><button class="btn primary" data-r="play">Start slideshow</button><button class="btn soft" data-r="pptx">Download PowerPoint</button><label class="btn soft">Attach evidence photos<input type="file" accept="image/*" multiple data-r="file" hidden></label><label class="btn soft">Customer logo<input type="file" accept="image/*" data-r="logo" hidden></label></div>'+
   kpis(ov.kpis)+advCard(scope().st)+'<div class="gg">'+charts(scope().st,scope().t==='st').map(graph).join('')+'</div>'+
-  deckNow.filter(s=>s.rows&&s.title!=='Improvement per participant').map(s=>'<div class="card scroll"><h3>'+s.title+'</h3>'+tbl(s.rows)+'</div>').join('')+
-  '<div class="card"><h3>Activity photos</h3><div class="shots">'+(shots||'<p class="muted">Attach up to 4 photos. They become the last slide.</p>')+'</div></div>';
+  deckNow.filter(s=>s.rows&&!/improvement/i.test(s.title)).map(s=>'<div class="card scroll"><h3>'+s.title+'</h3>'+tbl(s.rows)+'</div>').join('')+
+  '<div class="card"><h3>Customer logo</h3>'+logoHtml()+'</div><div class="card"><h3>Training evidence</h3><div class="shots">'+(shots||'<p class="muted">Attach up to 8 photos or screenshots of the training. They become the last slides.</p>')+'</div></div>';
 });
 const dash=VIEWS.icdash;
 VIEWS.icdash=()=>{const h=dash();if(!DB||!S.ix.cl.has(cur))return h;
   return h.replace('<div class="card"><h3>Attendance matrix',()=>'<div class="gg">'+charts(studs(cur)).slice(1).map(graph).join('')+'</div><div class="card"><h3>Attendance matrix')};
 document.addEventListener('change',e=>{const t=e.target,a=t.dataset.r;
   if(a==='sel'){sel=t.value;render()}
-  if(a==='file'&&t.files[0]){const i=[0,1,2,3].find(n=>!(DB['photo_'+sel+'_'+n]||{}).p);
-    if(i==null){showMsg('A report holds 4 photos. Remove one first.');return}
-    shrink(t.files[0]).then(p=>savePhoto(i,p)).catch(x=>showMsg('Photo failed: '+errText(x)))}
+  if(a==='file'&&t.files[0]){const fl=[...t.files];t.value='';(async()=>{for(const f of fl){const i=[0,1,2,3,4,5,6,7].find(n=>!(DB['photo_'+sel+'_'+n]||{}).p);if(i==null){showMsg('A report holds 8 photos. Remove one first.');return}try{await savePhoto(i,await shrink(f),f)}catch(x){showMsg('Photo failed: '+errText(x))}}})()}
+  if(a==='logo'&&t.files[0]){const f=t.files[0];t.value='';logoPng(f).then(p=>saveLogo(p,f)).catch(x=>showMsg('Logo failed: '+errText(x)))}
 });
 document.addEventListener('click',e=>{const t=e.target.closest('button[data-r]');if(!t)return;const a=t.dataset.r;
   if(a==='play'){deck=slides();page=0;show()}
@@ -2630,6 +2656,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button[data-r]')
   if(a==='next')move(1);
   if(a==='close')$('#show').remove();
   if(a==='del')savePhoto(+t.dataset.i,'');
+  if(a==='dellogo')saveLogo('');
 });
 document.addEventListener('keydown',e=>{if(!$('#show'))return;if(e.key==='Escape')$('#show').remove();if(e.key==='ArrowRight')move(1);if(e.key==='ArrowLeft')move(-1)});
 NAV.push(['report','Reports','ph-presentation-chart']);TITLES.report='Reports';
@@ -2748,6 +2775,11 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('[data-home]');if(!b)return;
   if(b.dataset.c)cur=b.dataset.c;
   if(b.dataset.home==='companies'){S.cNew=false;S.cSel=null}
+  else if(b.closest('.flowbar')){
+    const cid2=b.dataset.c&&S.ix.cl.has(b.dataset.c)?b.dataset.c:'';
+    if(cid2){const cl=S.ix.cl.get(cid2),co=S.ix.co.get(cl.companyId);S.sc={area:co?co.areaId:'',company:cl.companyId,cls:cid2};cur=cid2}
+    else if(S.cSel&&S.ix.co.has(S.cSel)){const co=S.ix.co.get(S.cSel),mine=[...S.ix.cl.values()].filter(x=>x.companyId===co.id);S.sc={area:co.areaId,company:co.id,cls:mine.length===1?mine[0].id:''};if(mine.length&&!mine.some(x=>x.id===cur))cur=mine[0].id}
+  }
   go(b.dataset.home);
 });
 /* Module mastery bars: average score per module, with the KKM (pass mark) line */
@@ -3125,6 +3157,7 @@ function parts(r,sid){const w=fw(r),th=num(IC.result(r,'sc',sid).avg),pr=num(IC.
 function finalOf(r,sid){const w=fw(r),p=parts(r,sid),L=[];
   if(r.phases.includes(PHASE.ic))L.push([w.ict,p.ict]);if(r.phases.includes(PHASE.ojt))L.push([w.ojt,p.ojt]);L.push([w.fe,p.fe]);
   const W=L.reduce((a,x)=>a+x[0],0);return L.some(x=>x[1]===null)||!W?null:L.reduce((a,x)=>a+x[0]*x[1],0)/W}
+window.__fs={parts,finalOf,kkm};
 VIEWS.ojtscore=()=>{
   const g=gate();if(g)return g;
   const id=cid(),c=S.ix.cl.get(id),r=IC.rec(id),st=studs(id),ro=S.role==='viewer',dis=ro?' disabled':'',x=r.ojtx=r.ojtx||{};
@@ -3690,7 +3723,7 @@ body.role-pic [data-v=users],body.role-editor [data-v=users],body.role-viewer [d
 /* Back and Next through the PIC's steps; the chosen class stays selected */
 (()=>{const FLOW=[['companies','Companies'],['icsetup','Class setup'],['students','Students'],['icscore','Scores & attendance'],['upload','Add journals'],['data','Screening data'],['ojtscore','OJT scores'],['feeval','Final evaluation'],['cert','Certification'],['finalscore','Final score'],['recap','Overall recap'],['report','Reports']];
 let cls='';
-document.addEventListener('click',e=>{const t=e.target.closest('[data-cl]');if(t)cls=t.dataset.cl},true);
+document.addEventListener('click',e=>{const t=e.target.closest('[data-cl]');if(t)cls=t.dataset.cl;if(e.target.closest('[data-a="coOpen"],[data-a="coNew"],[data-a="coNewGo"]'))cls=''},true);
 new MutationObserver(()=>{const view=document.getElementById('view'),on=document.querySelector('#nav [data-v].on');if(!view||!on)return;
  const v=on.dataset.v,i=FLOW.findIndex(f=>f[0]===v),old=view.querySelector(':scope>.flowbar');
  if(old&&old.dataset.at===v&&old.dataset.c===cls&&old===view.lastElementChild)return;
@@ -3830,7 +3863,7 @@ new MutationObserver(()=>{const v=document.getElementById('view');
 #leave9 b{display:block;font-size:20px;margin-bottom:8px}
 #leave9 .a{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
 </style>
-<div id="leave9" role="alertdialog" aria-modal="true"><div><b>You have unsaved changes</b>Your changes on this page are not saved yet. If you leave now, they will be lost.<div class="a"><button type="button" class="btn primary" id="stay9">Stay and save</button><button type="button" class="btn soft" id="go9">Leave without saving</button></div></div></div>
+<div id="leave9" role="alertdialog" aria-modal="true"><div><b>You have unsaved changes</b>Your changes on this page are not saved yet. If you leave now, they will be lost.<div class="a"><button type="button" class="btn primary" id="stay9">Save and continue</button><button type="button" class="btn soft" id="go9">Leave without saving</button></div></div></div>
 <script>
 (()=>{const box=document.getElementById('leave9');let pend=null;
 const DIRTY='[data-ic]:not([data-ic=cls]):not([data-ic=who]):not([data-ic=tab]),[data-fe=f],[data-fe=kkm],[data-ce],[data-fx],[data-ox],[data-fw],.pcard input';
@@ -3839,7 +3872,8 @@ document.addEventListener('input',mark);document.addEventListener('change',mark)
 document.addEventListener('click',e=>{if(e.target.closest('#view .day,#view [data-ic=att]'))window.__dirty=true;
  const t=e.target.closest('.flowbar [data-home],#nav [data-v],#nav [data-cert]');
  if(t&&window.__dirty&&!t.closest('.on')){e.preventDefault();e.stopImmediatePropagation();pend=t;box.classList.add('on');document.getElementById('stay9').focus()}},true);
-document.getElementById('stay9').onclick=()=>{pend=null;box.classList.remove('on')};
+document.getElementById('stay9').onclick=()=>{box.classList.remove('on');const b=document.querySelector('#view [data-ic="save"],#view [data-fe="save"],#view [data-ce="save"],#view [data-ox="save"],#view [data-fw="save"]'),go=pend;pend=null;if(!b)return;
+ b.click();let n=0;const iv=setInterval(()=>{if(!window.__dirty){clearInterval(iv);setTimeout(()=>go&&go.click(),1900)}else if(++n>200)clearInterval(iv)},300)};
 document.getElementById('go9').onclick=()=>{window.__dirty=false;box.classList.remove('on');const t=pend;pend=null;if(t)t.click()};})();
 </script>
 <style>
@@ -3866,6 +3900,11 @@ document.getElementById('go9').onclick=()=>{window.__dirty=false;box.classList.r
 .fsp .tl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
 .fsp .tl div{background:#1e293b;border:1px solid #334155;border-radius:14px;padding:12px}
 .fsp .tl small{display:block;font-size:10px;letter-spacing:.06em;opacity:.7}.fsp .tl b{font-size:20px;color:#fff}
+</style>
+<style>
+.stage{position:relative}
+.lg9{position:absolute;top:16px;right:28px;height:54px;max-width:190px;object-fit:contain;background:#fff;border-radius:10px;padding:6px;z-index:2}
+.stage.cover .lg9{top:36px;right:40px;height:110px;max-width:300px}
 </style>
 </body>
 </html>
