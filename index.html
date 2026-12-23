@@ -2578,14 +2578,14 @@ function slides(){
   /* 1. overall dashboard */
   const G=sc.st.map(ojtProg),gv=G.map(g=>g.pct).filter(v=>v!=null),gAvg=gv.length?mean(gv).toFixed(0)+'%':'-';
   const part=sc.st.some((x,i)=>{const r=S.ix.cl.has(x.classroomId)&&rec(x.classroomId);return !r||E[i].P.ict==null||r.mods.some(m=>['sc','pr'].some(k=>score(r,k,x.id,m.n)===''))}),ictKpi=n=>[av('run')!=null&&part?n+' (so far)':n,f(av('run'))];
-  out.push({title:'Overall dashboard',kpis:[['Participants',sc.st.length],ictKpi('In class training'),['OJT progress',gAvg],['Evaluation',f(av('fe'))],['Final score',f(mean(finOk))]],charts:finOk.length&&!one?[bar('Final score per participant',fin,'Final score')]:g.slice(0,one?1:2)});
+  const mods=new Map();
+  sc.st.forEach(x=>{const r=S.ix.cl.has(x.classroomId)&&rec(x.classroomId);if(!r)return;r.mods.forEach(m=>{const o=mods.get(m.n)||{k:m.k,t:[],p:[]};[['sc',o.t],['pr',o.p]].forEach(q=>{const v=score(r,q[0],x.id,m.n);if(v!==''&&v!=null&&isFinite(v))q[1].push(+v)});mods.set(m.n,o)})});
+  const scored=[...mods.values()].filter(o=>o.t.length||o.p.length).length,covPct=mods.size?Math.round(100*scored/mods.size)+'%':'-',covSub=mods.size?scored+' of '+mods.size+' modules scored':'No modules chosen';
+  out.push({title:'Overall dashboard',kpis:[['Participants',sc.st.length],['In class training',covPct,covSub],['OJT progress',gAvg],['Evaluation',f(av('fe'))],['Final score',f(mean(finOk))]],charts:finOk.length&&!one?[bar('Final score per participant',fin,'Final score')]:g.slice(0,one?1:2)});
   const top=one?[]:sc.st.map((x,i)=>[x.name,fin[i]!=null?fin[i]:mean([l[i].t.avg,l[i].p.avg])]).filter(x=>x[1]!=null).sort((x,y)=>y[1]-x[1]).slice(0,3);
   if(top.length)out.push({title:finOk.length?'Top participants (final score)':'Top participants',top});
   /* 2. in class training: scorecard, then score per module */
-  const mods=new Map();
-  sc.st.forEach(x=>{const r=S.ix.cl.has(x.classroomId)&&rec(x.classroomId);if(!r)return;r.mods.forEach(m=>{const o=mods.get(m.n)||{k:m.k,t:[],p:[]};[['sc',o.t],['pr',o.p]].forEach(q=>{const v=score(r,q[0],x.id,m.n);if(v!==''&&v!=null&&isFinite(v))q[1].push(+v)});mods.set(m.n,o)})});
-  const scored=[...mods.values()].filter(o=>o.t.length||o.p.length).length,covKpi=['Module coverage',mods.size?Math.round(100*scored/mods.size)+'% ('+scored+'/'+mods.size+')':'-'];
-  table('In class training',['Module','KKM',one?'Theory':'Avg theory',one?'Practical':'Avg practical','Below KKM'],[...mods].map(([n,o])=>[n,o.k,f(mean(o.t)),f(mean(o.p)),[...o.t,...o.p].filter(v=>v<o.k).length]),[['Theory',f(av('th'))],['Practical',f(av('pr'))],ictKpi('In class score'),['Attendance',a==null?'-':a.toFixed(0)+'%'],covKpi]);
+  table('In class training',['Module','KKM',one?'Theory':'Avg theory',one?'Practical':'Avg practical','Below KKM'],[...mods].map(([n,o])=>[n,o.k,f(mean(o.t)),f(mean(o.p)),[...o.t,...o.p].filter(v=>v<o.k).length]),[['Theory',f(av('th'))],['Practical',f(av('pr'))],ictKpi('In class score'),['Attendance',a==null?'-':a.toFixed(0)+'%'],['Module coverage',covPct,covSub]]);
   if(g.length)out.push({title:'In class training: charts',charts:g.slice(0,one?1:2)});
   if(g.length>2)out.push({title:'In class training: results and attendance',charts:g.slice(2)});
   if(!one)table('In class training: participants',['Name','Theory','Practical','Attendance','Remedial'],sc.st.map((s,i)=>[s.name,f(l[i].t.avg),f(l[i].p.avg),l[i].a==null?'-':l[i].a.toFixed(0)+'%',l[i].t.rem||l[i].p.rem?'Yes':'No']));
@@ -2607,7 +2607,7 @@ function slides(){
   out.forEach(o=>{if(o.charts)o.charts=o.charts.map(c=>Object.assign({},c,{series:c.series.filter(q=>q[1].some(v=>v))})).filter(c=>c.series.length).map(rank)});
   return out.filter(o=>!o.charts||o.charts.length||o.kpis);
 }
-const kpis=k=>'<div class="kp">'+k.map((x,i)=>'<div tabindex="0" role="button" data-d="'+x[0]+'" style="background:'+COL[[0,4,1,2,3][i]]+'">'+x[0]+'<b>'+x[1]+'</b></div>').join('')+'</div>';
+const kpis=k=>'<div class="kp">'+k.map((x,i)=>'<div tabindex="0" role="button" data-d="'+x[0]+'" style="background:'+COL[[0,4,1,2,3][i]]+'">'+x[0]+'<b>'+x[1]+'</b>'+(x[2]?'<small style="display:block;font-size:13px;opacity:.9">'+x[2]+'</small>':'')+'</div>').join('')+'</div>';
 const tbl=rows=>'<table class="tb">'+rows.map((r,i)=>'<tr>'+r.map(c=>i?'<td>'+esc(c)+'</td>':'<th>'+esc(c)+'</th>').join('')+'</tr>').join('')+'</table>';
 function tableHtml(s){
   const [head,...body]=s.rows,two=body.length>(s.kpis?14:18),per=two?Math.ceil(body.length/2):body.length;
@@ -2673,7 +2673,7 @@ async function pptx(){
     let top=1.35;
     if(s.kpis){const w=(12.13-.2*(s.kpis.length-1))/s.kpis.length;
       s.kpis.forEach((k,i)=>{const x=.6+i*(w+.2);box(x,top,w,1.25,['4F46E5','2563EB','7C3AED','0D9488','D97706'][i%5]);
-        text(String(k[1]),{x:x+.18,y:top+.2,w:w-.36,h:.6,fontSize:30,bold:true,color:'FFFFFF'});text(k[0],{x:x+.18,y:top+.82,w:w-.36,h:.3,fontSize:12,color:'FFFFFF'})});top+=1.55}
+        text(String(k[1]),{x:x+.18,y:top+.1,w:w-.36,h:.55,fontSize:30,bold:true,color:'FFFFFF'});text(k[0],{x:x+.18,y:top+.67,w:w-.36,h:.28,fontSize:12,color:'FFFFFF'});if(k[2])text(k[2],{x:x+.18,y:top+.95,w:w-.36,h:.24,fontSize:10,color:'FFFFFF'})});top+=1.55}
     if(s.charts)s.charts.forEach((c,i)=>{const m=s.charts.length,w=(12.13-.35*(m-1))/m,x=.6+i*(w+.35),h=6.45-top,pie=c.type==='doughnut';
       const data=c.series.filter(q=>q[1].some(v=>v)).map(q=>({name:q[0],labels:c.labels,values:q[1]}));
       box(x-.1,top-.08,w+.2,h+.16,'FFFFFF');text(c.title,{x:x+.1,y:top,w:w-.2,h:.35,fontSize:14,bold:true});
@@ -3581,7 +3581,7 @@ const ID_DICT={
 'Hours per day':'Jam per hari','Hours and percentage':'Jam dan persentase','View students':'Lihat siswa','Total hours':'Total jam','Alpha':'Alpha','Alpha (no journal)':'Alpha (tidak ada jurnal)','Alpha days':'Hari alpha',
 'Day off':'Hari libur','Days off':'Hari libur','Present':'Hadir','Not counted':'Tidak dihitung','Days filled in':'Hari terisi','Days with an entry':'Hari dengan catatan','days with an entry':'hari dengan catatan',
 'days with no journal':'hari tanpa jurnal','days without an entry':'hari tanpa catatan','hours of practice':'jam praktik','Missing':'Kosong','Missing days':'Hari kosong','Missing days, rows to check, remedial':'Hari kosong, baris perlu dicek, remedial',
-'In class training (so far)':'Pelatihan kelas (sementara)','In class score (so far)':'Nilai kelas (sementara)','Effective days':'Hari efektif','OJT progress':'Progres OJT','Module coverage':'Cakupan modul','OJT progress per participant (%)':'Progres OJT per peserta (%)','Progress':'Progres','With alpha':'Dengan alpha','No alpha':'Tanpa alpha','✓ No alpha':'✓ Tanpa alpha','Journal coverage':'Cakupan jurnal','Journal coverage per class':'Cakupan jurnal per kelas','Journal days':'Hari jurnal','Journals':'Jurnal',
+'In class training (so far)':'Pelatihan kelas (sementara)','In class score (so far)':'Nilai kelas (sementara)','No modules chosen':'Belum ada modul dipilih','Effective days':'Hari efektif','OJT progress':'Progres OJT','Module coverage':'Cakupan modul','OJT progress per participant (%)':'Progres OJT per peserta (%)','Progress':'Progres','With alpha':'Dengan alpha','No alpha':'Tanpa alpha','✓ No alpha':'✓ Tanpa alpha','Journal coverage':'Cakupan jurnal','Journal coverage per class':'Cakupan jurnal per kelas','Journal days':'Hari jurnal','Journals':'Jurnal',
 'Hours logged':'Jam tercatat','Total hours that day':'Total jam hari itu','Rows to check':'Baris perlu dicek','OJT issues':'Masalah OJT','On track':'Sesuai jalur','In class':'di kelas','in class':'di kelas',
 'Theory average':'Rata-rata teori','Practical average':'Rata-rata praktik','Theory':'Teori','Practical':'Praktik','Remedial':'Remedial','Need remedial':'Perlu remedial','Remedial list':'Daftar remedial',
 'Participants':'Peserta','Participant':'Peserta','participants':'peserta','all participants':'semua peserta','People':'Orang','Improvement':'Peningkatan','Participants improved':'Peserta yang meningkat',
@@ -3702,6 +3702,7 @@ const P=[
  [/^(\d+) areas?$/,(m,a)=>a+' area'],[/^(\d+) classrooms?$/,(m,a)=>a+' kelas'],[/^(\d+) participants?$/,(m,a)=>a+' peserta'],[/^(\d+) students?$/,(m,a)=>a+' siswa'],
  [/^(\d+) still to present$/,(m,a)=>a+' belum presentasi'],[/^(\d+) things? to do$/,(m,a)=>a+' hal yang harus dikerjakan'],[/^(\d+) with alpha$/,(m,a)=>a+' dengan alpha'],
  [/^(\d+)% of rows kept$/,(m,a)=>a+'% baris dipakai'], [/^average of (\d+) expected$/,(m,a)=>'rata-rata, dari '+a+' diharapkan'],[/^(\d+) participants have gaps$/,(m,a)=>a+' peserta punya hari kosong'],[/^(\d+) rows kept$/,(m,a)=>a+' baris dipakai'],
+ [/^(\d+) of (\d+) modules scored$/,(m,a,b)=>a+' dari '+b+' modul sudah dinilai'],
  [/^Over by (\d+) days?$/,(m,a)=>'Lebih '+a+' hari'],
  [/^Journal days over effective days \((\d+) of (\d+)\)$/,(m,a,b)=>'Hari jurnal melebihi hari efektif ('+a+' dari '+b+')'],
  [/^(\d+) missing journal days?$/,(m,a)=>a+' hari jurnal kosong'],[/^(\d+) journal rows? to check$/,(m,a)=>a+' baris jurnal perlu dicek'],
