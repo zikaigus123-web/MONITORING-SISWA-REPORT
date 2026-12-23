@@ -1537,6 +1537,13 @@ function periodOf(st){
   if(c&&c.period&&c.period.start&&c.period.end)return{start:c.period.start,end:c.period.end,days:diffDays(c.period.start,c.period.end)+1};
   return st.period||null;
 }
+/* OJT progress: days with any journal entry inside the OJT period, against the effective days set in Class setup */
+function ojtProg(st){
+  const c=classOf(st),ps=c&&window.IC&&IC.DB&&IC.DB[c.id]&&IC.DB[c.id].periods,per=periodOf(st),eff=ps&&ps.ojt&&+ps.ojt.d>0?Math.round(+ps.ojt.d):0;
+  const days=new Set((st.rows||[]).map(r=>r.date).filter(d=>d&&(!per||!per.start||!per.end||(d>=per.start&&d<=per.end)))).size;
+  return {days,eff,pct:eff?Math.min(100,100*days/eff):null,over:eff?Math.max(0,days-eff):0};
+}
+const progText=g=>g.pct==null?'-':g.over?'Over by '+g.over+(g.over>1?' days':' day'):g.pct.toFixed(0)+'%';
 const metaOf=st=>({id:st.id,name:st.name,lokasi:st.lokasi||'',site:st.site||'',source:st.source||'',period:st.period||null,sub:st.sub,rowCount:st.rows.length,nis:st.nis||'',unit:st.unit||'',classroomId:st.classroomId||''});
 const rowArr=r=>[r.date,r.att,r.act,r.unit,r.hours,r.desc];
 function uniqueStuId(name,pool){let id=slug(name),n=2;const base=id;while(pool.some(x=>x.id===id))id=base+'-'+n++;return id}
@@ -2569,13 +2576,15 @@ function slides(){
     for(let p=0,i=0;p<pages;p++){const n=Math.min(cap(p),Math.ceil((rows.length-i)/(pages-p)));out.push({title:p?title+' (continued)':title,kpis:p?undefined:kp,rows:[head,...rows.slice(i,i+n)]});i+=n}};
   const fin=E.map(e=>e.F),finOk=fin.filter(v=>v!=null);
   /* 1. overall dashboard */
-  out.push({title:'Overall dashboard',kpis:[['Participants',sc.st.length],['In class training',f(av('ict'))],['OJT score',f(av('ojt'))],['Evaluation',f(av('fe'))],['Final score',f(mean(finOk))]],charts:finOk.length&&!one?[bar('Final score per participant',fin,'Final score')]:g.slice(0,one?1:2)});
+  const G=sc.st.map(ojtProg),gv=G.map(g=>g.pct).filter(v=>v!=null),gAvg=gv.length?mean(gv).toFixed(0)+'%':'-';
+  out.push({title:'Overall dashboard',kpis:[['Participants',sc.st.length],['In class training',f(av('ict'))],['OJT progress',gAvg],['Evaluation',f(av('fe'))],['Final score',f(mean(finOk))]],charts:finOk.length&&!one?[bar('Final score per participant',fin,'Final score')]:g.slice(0,one?1:2)});
   const top=one?[]:sc.st.map((x,i)=>[x.name,fin[i]!=null?fin[i]:mean([l[i].t.avg,l[i].p.avg])]).filter(x=>x[1]!=null).sort((x,y)=>y[1]-x[1]).slice(0,3);
   if(top.length)out.push({title:finOk.length?'Top participants (final score)':'Top participants',top});
   /* 2. in class training: scorecard, then score per module */
   const mods=new Map();
   sc.st.forEach(x=>{const r=S.ix.cl.has(x.classroomId)&&rec(x.classroomId);if(!r)return;r.mods.forEach(m=>{const o=mods.get(m.n)||{k:m.k,t:[],p:[]};[['sc',o.t],['pr',o.p]].forEach(q=>{const v=score(r,q[0],x.id,m.n);if(v!==''&&v!=null&&isFinite(v))q[1].push(+v)});mods.set(m.n,o)})});
-  table('In class training',['Module','KKM',one?'Theory':'Avg theory',one?'Practical':'Avg practical','Below KKM'],[...mods].map(([n,o])=>[n,o.k,f(mean(o.t)),f(mean(o.p)),[...o.t,...o.p].filter(v=>v<o.k).length]),[['Theory',f(av('th'))],['Practical',f(av('pr'))],['In class score',f(av('ict'))],['Attendance',a==null?'-':a.toFixed(0)+'%']]);
+  const scored=[...mods.values()].filter(o=>o.t.length||o.p.length).length,covKpi=['Module coverage',mods.size?Math.round(100*scored/mods.size)+'% ('+scored+'/'+mods.size+')':'-'];
+  table('In class training',['Module','KKM',one?'Theory':'Avg theory',one?'Practical':'Avg practical','Below KKM'],[...mods].map(([n,o])=>[n,o.k,f(mean(o.t)),f(mean(o.p)),[...o.t,...o.p].filter(v=>v<o.k).length]),[['Theory',f(av('th'))],['Practical',f(av('pr'))],['In class score',f(av('ict'))],['Attendance',a==null?'-':a.toFixed(0)+'%'],covKpi]);
   if(g.length)out.push({title:'In class training: charts',charts:g.slice(0,one?1:2)});
   if(g.length>2)out.push({title:'In class training: results and attendance',charts:g.slice(2)});
   if(!one)table('In class training: participants',['Name','Theory','Practical','Attendance','Remedial'],sc.st.map((s,i)=>[s.name,f(l[i].t.avg),f(l[i].p.avg),l[i].a==null?'-':l[i].a.toFixed(0)+'%',l[i].t.rem||l[i].p.rem?'Yes':'No']));
@@ -2583,12 +2592,12 @@ function slides(){
   /* 3. on the job training */
   const days=E.map(e=>e.A.dates.length),elapsed=E.reduce((n,e)=>n+(e.A.elapsed||0),0),oc=[];
   if(l.some(x=>x.hours>0))oc.push({type:'bar',title:'OJT hours per participant',labels:names,series:[['Hours',l.map(x=>Math.round(x.hours))]]});
-  if(has('ojt'))oc.push(bar('OJT score per participant',E.map(e=>e.P.ojt),'OJT score'));
+  if(gv.length)oc.push(bar('OJT progress per participant (%)',G.map(g=>g.pct),'Progress %'));
   const units=new Map();
   sc.st.forEach(x=>(x.rows||[]).forEach(r=>{const h=+r.hours||0;if(h<=0||r.att!=='ON')return;const n=String(r.unit||r.act||'').trim()||'Not stated',o=units.get(n)||{p:new Set(),d:new Set(),h:0};o.p.add(x.id);o.d.add(x.id+r.date);o.h+=h;units.set(n,o)}));
-  table('On the job training (OJT)',['Unit / heavy equipment','Participants','Person-days','Hours'],[...units].sort((x,y)=>y[1].h-x[1].h).map(([n,o])=>[n,o.p.size,o.d.size,f(o.h)]),[['Avg journal days',Math.round(mean(days)||0)],[one?'OJT hours':'Avg OJT hours',f(l.reduce((n,x)=>n+x.hours,0)/(l.length||1))],['Journal coverage',elapsed?Math.round(100*days.reduce((x,y)=>x+y,0)/elapsed)+'%':'-'],['OJT score',f(av('ojt'))]]);
+  table('On the job training (OJT)',['Unit / heavy equipment','Participants','Person-days','Hours'],[...units].sort((x,y)=>y[1].h-x[1].h).map(([n,o])=>[n,o.p.size,o.d.size,f(o.h)]),[['Avg journal days',Math.round(mean(G.map(g=>g.days))||0)],[one?'OJT hours':'Avg OJT hours',f(l.reduce((n,x)=>n+x.hours,0)/(l.length||1))],['Journal coverage',elapsed?Math.round(100*days.reduce((x,y)=>x+y,0)/elapsed)+'%':'-'],['OJT progress',gAvg]]);
   if(oc.length)out.push({title:'OJT: charts',charts:oc});
-  if(!one)table('OJT: participants',['Name','Journal days','Hours','OJT score'],sc.st.map((s,i)=>[s.name,E[i].A.dates.length,f(l[i].hours),f(E[i].P.ojt)]));
+  if(!one)table('OJT: participants',['Name','Journal days','Effective days','Progress','Hours'],sc.st.map((s,i)=>[s.name,G[i].days,G[i].eff||'-',progText(G[i]),f(l[i].hours)]));
   /* 4. evaluation */
   if(has('fe')){const v=E.map(e=>e.P.fe).filter(x=>x!=null);table('Evaluation',['Name','Presentation score'],sc.st.map((s,i)=>[s.name,f(E[i].P.fe)]),[['Average presentation',f(mean(v))],['Highest',f(Math.max(...v))],['Lowest',f(Math.min(...v))],['Scored',v.length+' of '+sc.st.length]])}
   /* 5. final score */
@@ -2786,7 +2795,7 @@ function detail(label){
     head=['Participant','Module','Exam','Score','KKM','Points short'];rows=[];
     has.forEach(s=>{const r=rec(s.classroomId);r.mods.forEach(m=>[['sc','Theory'],['pr','Practical']].forEach(([q,n])=>{const v=score(r,q,s.id,m.n);if(v!==''&&v<m.k)rows.push([s.name,m.n,n,v,m.k,m.k-v])}))});
   }else if(/OJT/.test(label)){
-    head=['Participant','Journal days','Hours'];rows=has.map((s,i)=>[s.name,l[i].days,fx(l[i].hours)]);
+    head=['Participant','Journal days','Effective days','Progress','Hours'];rows=has.map((s,i)=>{const g=ojtProg(s);return [s.name,g.days,g.eff||'-',progText(g),fx(l[i].hours)]});
   }else{
     head=['Participant','NIS','Theory','Practical','Attendance'];rows=has.map((s,i)=>[s.name,s.nis||'-',fx(l[i].t.avg),fx(l[i].p.avg),l[i].a==null?'-':l[i].a.toFixed(0)+'%']);
   }
@@ -3375,13 +3384,15 @@ function recapOf(s){
   const why=[];
   if(icOn&&(t.rem||p.rem))why.push('Remedial in class training');
   if(ojtOn&&gaps)why.push(gaps+' missing journal day'+(gaps>1?'s':''));
+  const prog=ojtProg(s);
+  if(ojtOn&&prog.over)why.push('Journal days over effective days ('+prog.days+' of '+prog.eff+')');
   if(ojtOn&&chk)why.push(chk+' journal row'+(chk>1?'s':'')+' to check');
   if(feState==='attn')why.push('Final project below the pass mark ('+fx(sc)+' of '+k+')');
   const live=[icState,ojtState,feState].filter(z=>z!=='off');
   const overall=why.length?{key:'attn',label:'Needs attention',cls:'warn'}:live.length&&live.every(z=>z==='done')?{key:'done',label:'Complete',cls:'good'}:live.every(z=>z==='none')?{key:'none',label:'Not started',cls:''}:{key:'progress',label:'In progress',cls:''};
   return {s,has,r,k,a,t,p,at,ad,
     ic:{on:icOn,state:icState},
-    ojt:{on:ojtOn,state:ojtState,days,gaps,chk,hours:a.hours,elapsed:a.elapsed,cov:a.elapsed?100*days/a.elapsed:null},
+    ojt:{on:ojtOn,state:ojtState,days,gaps,chk,hours:a.hours,elapsed:a.elapsed,cov:a.elapsed?100*days/a.elapsed:null,prog},
     fe:{on:feOn,state:feState,d,sc:okScore(sc)?sc:'',x},why,overall};
 }
 
@@ -3428,7 +3439,7 @@ function studentRecap(id){
     (R.ad?ln('Pre-test to post-test',fx(R.ad.pre)+' to '+fx(R.ad.post)+gainTxt(R.ad.g)):''):off)+'</div>';
   const o=R.ojt;
   const ojtCard='<div class="phc"><div class="row" style="justify-content:space-between"><h3>2. On the job training</h3>'+stPill(R.ojt.state,'On track')+'</div>'+(o.on?
-    ln('Journal days',o.days+(o.elapsed?' of '+o.elapsed+' expected':''))+ln('Hours',fmtH(o.hours))+ln('Journal coverage',pc(o.cov))+ln('Missing days',o.gaps)+ln('Rows to check',o.chk):off)+'</div>';
+    ln('Journal days',o.days+(o.elapsed?' of '+o.elapsed+' expected':''))+ln('Hours',fmtH(o.hours))+ln('Journal coverage',pc(o.cov))+ln('OJT progress',o.prog.eff?progText(o.prog)+' ('+o.prog.days+' of '+o.prog.eff+')':'-')+ln('Missing days',o.gaps)+ln('Rows to check',o.chk):off)+'</div>';
   const f=R.fe,d=f.d;
   const feCard='<div class="phc"><div class="row" style="justify-content:space-between"><h3>3. Final evaluation</h3>'+stPill(f.state,'Passed')+'</div>'+(f.on?
     (String(d.project).trim()?'<div class="bigt">'+esc(d.project)+'</div>':'<p class="muted">No final project entered yet.</p>')+
@@ -3464,7 +3475,7 @@ function sheet(R,first){
     if(r.mods.length)h+='<table style="margin-top:8px"><thead><tr><th>Module</th><th class="num">KKM</th><th class="num">Theory</th><th class="num">Practical</th></tr></thead><tbody>'+r.mods.map(m=>'<tr><td>'+esc(m.n)+'</td><td class="num">'+m.k+'</td><td class="num">'+IC.score(r,'sc',s.id,m.n)+'</td><td class="num">'+IC.score(r,'pr',s.id,m.n)+'</td></tr>').join('')+'</tbody></table>';
   }
   h+='<h2>2. On the job training</h2>';
-  h+=o.on?info([['Journal days',o.days+(o.elapsed?' of '+o.elapsed+' expected':'')],['Hours',fmtH(o.hours)],['Journal coverage',pc(o.cov)],['Missing days',String(o.gaps)],['Rows to check',String(o.chk)]]):none('Not part of this class.');
+  h+=o.on?info([['Journal days',o.days+(o.elapsed?' of '+o.elapsed+' expected':'')],['Hours',fmtH(o.hours)],['Journal coverage',pc(o.cov)],['OJT progress',o.prog.eff?progText(o.prog)+' ('+o.prog.days+' of '+o.prog.eff+')':'-'],['Missing days',String(o.gaps)],['Rows to check',String(o.chk)]]):none('Not part of this class.');
   h+='<h2>3. Final evaluation</h2>';
   h+=f.on?info([['Final project',d.project||'-'],['Presentation date',d.date?fmtD(d.date):'-'],['Presentation score',f.sc===''?'-':fx(f.sc)],['Pass mark',String(R.k)],['Result',f.x.label],['Examiner',d.examiner||'-'],['Feedback',d.feedback||'-']]):none('Not part of this class.');
   if(R.why.length)h+='<h2>Points to follow up</h2><ul>'+R.why.map(w=>'<li>'+esc(w)+'</li>').join('')+'</ul>';
@@ -3569,7 +3580,7 @@ const ID_DICT={
 'Hours per day':'Jam per hari','Hours and percentage':'Jam dan persentase','View students':'Lihat siswa','Total hours':'Total jam','Alpha':'Alpha','Alpha (no journal)':'Alpha (tidak ada jurnal)','Alpha days':'Hari alpha',
 'Day off':'Hari libur','Days off':'Hari libur','Present':'Hadir','Not counted':'Tidak dihitung','Days filled in':'Hari terisi','Days with an entry':'Hari dengan catatan','days with an entry':'hari dengan catatan',
 'days with no journal':'hari tanpa jurnal','days without an entry':'hari tanpa catatan','hours of practice':'jam praktik','Missing':'Kosong','Missing days':'Hari kosong','Missing days, rows to check, remedial':'Hari kosong, baris perlu dicek, remedial',
-'With alpha':'Dengan alpha','No alpha':'Tanpa alpha','✓ No alpha':'✓ Tanpa alpha','Journal coverage':'Cakupan jurnal','Journal coverage per class':'Cakupan jurnal per kelas','Journal days':'Hari jurnal','Journals':'Jurnal',
+'Effective days':'Hari efektif','OJT progress':'Progres OJT','Module coverage':'Cakupan modul','OJT progress per participant (%)':'Progres OJT per peserta (%)','Progress':'Progres','With alpha':'Dengan alpha','No alpha':'Tanpa alpha','✓ No alpha':'✓ Tanpa alpha','Journal coverage':'Cakupan jurnal','Journal coverage per class':'Cakupan jurnal per kelas','Journal days':'Hari jurnal','Journals':'Jurnal',
 'Hours logged':'Jam tercatat','Total hours that day':'Total jam hari itu','Rows to check':'Baris perlu dicek','OJT issues':'Masalah OJT','On track':'Sesuai jalur','In class':'di kelas','in class':'di kelas',
 'Theory average':'Rata-rata teori','Practical average':'Rata-rata praktik','Theory':'Teori','Practical':'Praktik','Remedial':'Remedial','Need remedial':'Perlu remedial','Remedial list':'Daftar remedial',
 'Participants':'Peserta','Participant':'Peserta','participants':'peserta','all participants':'semua peserta','People':'Orang','Improvement':'Peningkatan','Participants improved':'Peserta yang meningkat',
@@ -3690,6 +3701,8 @@ const P=[
  [/^(\d+) areas?$/,(m,a)=>a+' area'],[/^(\d+) classrooms?$/,(m,a)=>a+' kelas'],[/^(\d+) participants?$/,(m,a)=>a+' peserta'],[/^(\d+) students?$/,(m,a)=>a+' siswa'],
  [/^(\d+) still to present$/,(m,a)=>a+' belum presentasi'],[/^(\d+) things? to do$/,(m,a)=>a+' hal yang harus dikerjakan'],[/^(\d+) with alpha$/,(m,a)=>a+' dengan alpha'],
  [/^(\d+)% of rows kept$/,(m,a)=>a+'% baris dipakai'], [/^average of (\d+) expected$/,(m,a)=>'rata-rata, dari '+a+' diharapkan'],[/^(\d+) participants have gaps$/,(m,a)=>a+' peserta punya hari kosong'],[/^(\d+) rows kept$/,(m,a)=>a+' baris dipakai'],
+ [/^Over by (\d+) days?$/,(m,a)=>'Lebih '+a+' hari'],
+ [/^Journal days over effective days \((\d+) of (\d+)\)$/,(m,a,b)=>'Hari jurnal melebihi hari efektif ('+a+' dari '+b+')'],
  [/^(\d+) missing journal days?$/,(m,a)=>a+' hari jurnal kosong'],[/^(\d+) journal rows? to check$/,(m,a)=>a+' baris jurnal perlu dicek'],
  [/^(\d+) missing$/,(m,a)=>a+' kosong'],[/^(\d+) to check$/,(m,a)=>a+' perlu dicek'],[/^remedial$/,()=>'remedial'],
  [/^(\d+) of (\d+) students have (alpha|missing) days\. Open a student to see which dates\.$/,(m,a,b)=>a+' dari '+b+' siswa memiliki hari alpha. Buka siswa untuk melihat tanggalnya.'],
@@ -3948,7 +3961,7 @@ new MutationObserver(()=>{const v=document.getElementById('view'),I=window.IC;
  if(old&&old.dataset.sig===sig)return;if(old)old.remove();
  const first=[...v.querySelectorAll('.card')].find(c=>/Phases this class takes/.test(c.textContent));if(!first)return;
  const d=document.createElement('div');d.className='card pcard';d.dataset.sig=sig;
- d.innerHTML='<h3>Period per phase</h3>'+PN.filter(x=>r.phases.includes(x[0])).map(([n,k])=>'<div class="prow"><b>'+n+'</b><input type="date" data-p="'+k+'" data-e="s" value="'+((per[k]||{}).s||'')+'" aria-label="'+n+' start"> to <input type="date" data-p="'+k+'" data-e="e" value="'+((per[k]||{}).e||'')+'" aria-label="'+n+' end"></div>').join('')+'<p class="muted small">The OJT period is used to count journal days and missing days. Press Save setup to keep it.</p>';
+ d.innerHTML='<h3>Period per phase</h3>'+PN.filter(x=>r.phases.includes(x[0])).map(([n,k])=>'<div class="prow"><b>'+n+'</b><input type="date" data-p="'+k+'" data-e="s" value="'+((per[k]||{}).s||'')+'" aria-label="'+n+' start"> to <input type="date" data-p="'+k+'" data-e="e" value="'+((per[k]||{}).e||'')+'" aria-label="'+n+' end"><label class="effd">Effective days <input type="number" min="0" step="1" style="width:90px" data-p="'+k+'" data-e="d" value="'+esc((per[k]||{}).d||'')+'" aria-label="'+n+' effective days"></label></div>').join('')+'<p class="muted small">The OJT period is used to count journal days and missing days. OJT effective days are used for OJT progress. Press Save setup to keep it.</p>';
  d.addEventListener('change',e=>{const t=e.target;if(!t.dataset.p)return;(per[t.dataset.p]=per[t.dataset.p]||{})[t.dataset.e]=t.value});
  first.after(d)}).observe(document.body,{childList:true,subtree:true});
 /* Title on the journal upload page */
