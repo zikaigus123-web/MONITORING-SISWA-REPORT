@@ -877,8 +877,6 @@ function reportSection(st,a,full,first){
   h+='<h2>Student information</h2><table class="info"><tbody>'+kv('Name',st.name)+kv('NIS / unit',(st.nis||'-')+' / '+(st.unit||'-'))+kv('Area / company / classroom',clsPathOf(st)||'-')+kv('Lokasi',st.lokasi||'-')+kv('Site',st.site||'-')+kv('Program period',periodOf(st)?periodOf(st).start+' to '+periodOf(st).end+' ('+periodOf(st).days+' days)':'-')+kv('First / last entry',a.first?fmtD(a.first)+'  /  '+fmtD(a.last):'-')+kv('Source file',st.source||'-')+'</tbody></table>';
   h+='<h2>Attendance summary</h2><div class="kpis">'+rk('big','Total accumulated hours',fmtH(a.hours)+' h')+rk('','Days with an entry',a.dates.length)+rk('','Days elapsed',a.elapsed)+rk('','Completion',pct+'%')+
     rk('warn','Gap days',a.gaps.length)+rk('','Days off',a.off)+rk('','Rows kept / in',a.kept.length+' / '+st.rows.length)+rk(nChk?'bad':'','Rows to CHECK',nChk)+'</div>';
-  h+='<h2>Gap dates ('+a.gaps.length+')</h2>';
-  h+=a.gaps.length?'<p class="note">Dates between the start and the last entry with no kept row. Weekends and public holidays are not excluded; the supervisor judges each date.</p><div class="dates">'+a.gaps.map(d=>'<div>'+esc(fmtD(d))+'</div>').join('')+'</div>':'<p class="ok">No gap days between the start and the last entry.</p>';
   if(!full){
     if(nChk)h+='<h2>Rows to CHECK ('+nChk+')</h2><p class="note">Flagged for review only. Open the individual report of this student for the rows and reasons.</p>';
     return h+'</section>';
