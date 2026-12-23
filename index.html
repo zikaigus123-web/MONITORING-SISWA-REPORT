@@ -540,7 +540,7 @@ body.role-pic :is([data-a=areasDlg],[data-a=clearAll],[data-v=rules],.zone){disp
 /* ============ CONFIG ============ */
 const CONFIG={
   // Apps Script web app URL (ends with /exec). Deploy: Execute as Me, Who has access: Anyone.
-  API_URL:"https://script.google.com/macros/s/AKfycbwbgfNvqcipw5P1hXf2CC6o3nQ1pzcB5B592fnwLtXdcJ3fWUcq5bXnNBXq5_rwEO6L/exec"
+  API_URL:"https://script.google.com/macros/s/AKfycbwFOs97CIgjFYIQgxNc48fwBVWHqF6MlRQRMd9t91bTaGTnPX4_eIGJsGkrPyGhAWCP/exec"
 };
 
 /* ---------- helpers ---------- */
@@ -2543,7 +2543,7 @@ document.head.appendChild(Object.assign(document.createElement('style'),{id:'utT
 #show .stage .st{flex:none;margin:0 -40px;height:104px;line-height:104px;padding:0 230px 0 250px;background:none;border:0;color:#0b2a63;font-size:32px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #show .stage .st::after{content:"";position:absolute;left:250px;top:80px;width:90px;height:6px;background:#f9b816}
 #show .stage .tb{font-size:16px;width:100%;flex:none}
-#show .stage .tb th,#show .stage .tb td{padding:6px 10px;line-height:20px;white-space:nowrap;max-width:340px;overflow:hidden;text-overflow:ellipsis}
+#show .stage .tb th,#show .stage .tb td{padding:var(--p,6px) 10px;line-height:20px;white-space:nowrap;max-width:340px;overflow:hidden;text-overflow:ellipsis}
 #show .stage .tb th{background:#0b2a63}
 #show .stage .kp>div{background:#0b2a63!important;border-bottom:6px solid #f9b816}
 #show .stage .kp>div:nth-child(even){background:#1d4e9e!important}
@@ -2566,7 +2566,8 @@ function slides(){
   const names=sc.st.map(x=>x.name.split(' ')[0]),bar=(title,vals,nm)=>({type:'bar',title,labels:names,series:[[nm,vals.map(v=>v==null?null:+v.toFixed(1))]]});
   const cl=sc.t==='cl'?S.ix.cl.get(sel.slice(3)):null,coN=(S.ix.co.get(companyId())||{}).name||'';
   const out=[{cover:1,title:cl?cl.name:sc.t==='st'?sc.name:'Training report',sub:(cl||sc.t==='st'?'Training report, ':'')+new Date().toLocaleDateString('en-GB'),co:coN}],g=charts(sc.st,one);
-  const table=(title,head,rows,kp)=>{if(!rows.length){if(kp)out.push({title,kpis:kp});return}for(let i=0,n;i<rows.length;i+=n){n=kp&&!i?11:14;out.push({title:i?title+' (continued)':title,kpis:i?undefined:kp,rows:[head,...rows.slice(i,i+n)]})}};
+  const table=(title,head,rows,kp)=>{if(!rows.length){if(kp)out.push({title,kpis:kp});return}const cap=i=>kp&&!i?14:18;let pages=1,room=cap(0);while(room<rows.length)room+=cap(pages++);
+    for(let p=0,i=0;p<pages;p++){const n=Math.min(cap(p),Math.ceil((rows.length-i)/(pages-p)));out.push({title:p?title+' (continued)':title,kpis:p?undefined:kp,rows:[head,...rows.slice(i,i+n)]});i+=n}};
   const fin=E.map(e=>e.F),finOk=fin.filter(v=>v!=null);
   /* 1. overall dashboard */
   out.push({title:'Overall dashboard',kpis:[['Participants',sc.st.length],['In class training',f(av('ict'))],['OJT score',f(av('ojt'))],['Evaluation',f(av('fe'))],['Final score',f(mean(finOk))]],charts:finOk.length&&!one?[bar('Final score per participant',fin,'Final score')]:g.slice(0,one?1:2)});
@@ -2599,7 +2600,7 @@ function slides(){
 }
 const kpis=k=>'<div class="kp">'+k.map((x,i)=>'<div tabindex="0" role="button" data-d="'+x[0]+'" style="background:'+COL[[0,4,1,2,3][i]]+'">'+x[0]+'<b>'+x[1]+'</b></div>').join('')+'</div>';
 const tbl=rows=>'<table class="tb">'+rows.map((r,i)=>'<tr>'+r.map(c=>i?'<td>'+esc(c)+'</td>':'<th>'+esc(c)+'</th>').join('')+'</tr>').join('')+'</table>';
-const html=s=>'<div class="stage'+(s.cover?' cover':' k-'+kindOf(s.title))+'"><img class="utl" src="'+UT+'" alt="UT School" onerror="this.remove()">'+(deckLogo?'<img class="lg9" alt="Customer logo" src="'+deckLogo+'">':'')+'<div class="st">'+esc(s.title)+'</div>'+(s.sub?'<div class="su">'+esc(s.sub)+'</div>':'')+(s.co?'<div class="co">'+esc(s.co)+'</div>':'')+(s.kpis?kpis(s.kpis):'')+(s.charts?'<div class="gg">'+s.charts.map(sg).join('')+'</div>':'')+(s.top?'<div class="pods">'+s.top.map((x,i)=>'<div class="pd p'+i+'"><i>'+['🥇','🥈','🥉'][i]+'</i><span>'+esc(x[0])+'</span><b>'+x[1].toFixed(1)+'</b></div>').join('')+'</div>':'')+(s.rows?tbl(s.rows):'')+(s.photos?'<div class="pg">'+s.photos.map(p=>'<img alt="Activity photo" src="'+p+'">').join('')+'</div>':'')+'</div>';
+const html=s=>'<div class="stage'+(s.cover?' cover':' k-'+kindOf(s.title))+'"><img class="utl" src="'+UT+'" alt="UT School" onerror="this.remove()">'+(deckLogo?'<img class="lg9" alt="Customer logo" src="'+deckLogo+'">':'')+'<div class="st">'+esc(s.title)+'</div>'+(s.sub?'<div class="su">'+esc(s.sub)+'</div>':'')+(s.co?'<div class="co">'+esc(s.co)+'</div>':'')+(s.kpis?kpis(s.kpis):'')+(s.charts?'<div class="gg">'+s.charts.map(sg).join('')+'</div>':'')+(s.top?'<div class="pods">'+s.top.map((x,i)=>'<div class="pd p'+i+'"><i>'+['🥇','🥈','🥉'][i]+'</i><span>'+esc(x[0])+'</span><b>'+x[1].toFixed(1)+'</b></div>').join('')+'</div>':'')+(s.rows?tbl(s.rows).replace('<table class="tb"','<table class="tb" style="--p:'+Math.max(3,Math.min(12,Math.floor((((s.kpis?405:525)/s.rows.length)-21)/2)))+'px"'):'')+(s.photos?'<div class="pg">'+s.photos.map(p=>'<img alt="Activity photo" src="'+p+'">').join('')+'</div>':'')+'</div>';
 let UT='logo%20ut%20school.png',UNITS='';
 let utData=null;
 async function utLoad(){if(utData)return;try{const res=await fetch('logo%20ut%20school.png');if(!res.ok)return;
@@ -2650,7 +2651,7 @@ async function pptx(){
       text(t[0],{x:x+.15,y:y+1.1,w:3.3,h:.8,fontSize:18,color:'FFFFFF',align:'center'});text(t[1].toFixed(1),{x,y:y+2,w:3.6,h:.8,fontSize:40,bold:true,color:'FFFFFF',align:'center'})});
     if(s.rows){const k=s.rows[0].length,first=k>4?3.9:5,none={type:'none'};
       d.addTable(s.rows.map((r,i)=>r.map((c,j)=>({text:String(c),options:{bold:!i,color:i?INK:'FFFFFF',align:j?'center':'left',fill:{color:i?(i%2?'FFFFFF':'F5F6FD'):INK},border:[none,none,{type:'solid',pt:.75,color:LINE},none]}}))),
-        {x:.6,y:top,w:12.13,colW:[first,...Array(k-1).fill((12.13-first)/(k-1))],fontFace:F,fontSize:11,rowH:.3,valign:'middle',margin:.05})}
+        {x:.6,y:top,w:12.13,colW:[first,...Array(k-1).fill((12.13-first)/(k-1))],fontFace:F,fontSize:s.rows.length>16?10:11,rowH:Math.min(.45,(6.5-top)/s.rows.length),valign:'middle',margin:.05})}
     if(s.photos){const one=s.photos.length===1;s.photos.forEach((img,i)=>{const b=one?{x:1.67,y:1.3,w:10,h:5.2}:{x:.6+(i%2)*6.14,y:1.3+Math.floor(i/2)*2.65,w:5.99,h:2.55};d.addImage({data:img,x:b.x,y:b.y,w:b.w,h:b.h,sizing:{type:'contain',w:b.w,h:b.h}})})}
   });
   p.writeFile({fileName:'Report - '+name.replace(/[\\/:*?"<>|]/g,' ')+'.pptx'});
