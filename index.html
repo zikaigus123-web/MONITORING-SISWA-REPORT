@@ -1544,6 +1544,9 @@ function ojtProg(st){
   return {days,eff,pct:eff?Math.min(100,100*days/eff):null,over:eff?Math.max(0,days-eff):0};
 }
 const progText=g=>g.pct==null?'-':g.over?'Over by '+g.over+(g.over>1?' days':' day'):g.pct.toFixed(0)+'%';
+/* Full names of the module codes. Add or correct a line here. */
+const MOD_NAMES={'K3LH':'Keselamatan, Kesehatan Kerja dan Lingkungan Hidup','PK':'Product Knowledge','BME':'Basic Machine Element','TOOLS':'Hand and Special Tools','ENGINE':'Engine System','HIDROLIK':'Hydraulic System','ELEKTRIK':'Electrical System','PWT C':'Power Train, Crawler Type','PWT W':'Power Train, Wheel Type','STR W':'Steering System, Wheel Type','BRAKE W':'Brake System, Wheel Type','U/C':'Undercarriage','AWS':'Axle, Wheel and Suspension','T/S':'Troubleshooting','PART':'Part Book Reading','K2TK':'Komunikasi dan Kerja Sama di Tempat Kerja'};
+const modName=n=>MOD_NAMES[String(n).trim().toUpperCase()]||'';
 const metaOf=st=>({id:st.id,name:st.name,lokasi:st.lokasi||'',site:st.site||'',source:st.source||'',period:st.period||null,sub:st.sub,rowCount:st.rows.length,nis:st.nis||'',unit:st.unit||'',classroomId:st.classroomId||''});
 const rowArr=r=>[r.date,r.att,r.act,r.unit,r.hours,r.desc];
 function uniqueStuId(name,pool){let id=slug(name),n=2;const base=id;while(pool.some(x=>x.id===id))id=base+'-'+n++;return id}
@@ -2399,7 +2402,7 @@ VIEWS.icsetup=view(r=>{
   const names=SUBJ.concat(r.mods.map(m=>m.n).filter(n=>!SUBJ.includes(n)));
   return '<div class="row">'+picker()+'<button class="btn primary" data-ic="save">Save setup</button></div>'+
   '<div class="card"><h3>1. Phases this class takes</h3><div class="grid">'+PH.map(p=>{const on=r.phases.includes(p);return '<label class="mod'+(on?' on':'')+'">'+p+'<input type="checkbox" data-ic="phase" value="'+p+'"'+(on?' checked':'')+'></label>'}).join('')+'</div></div>'+
-  '<div class="card"><h3>2. Modules and KKM ('+r.mods.length+' selected)</h3><div class="row" style="margin-bottom:12px"><input type="number" min="0" max="100" id="icAll" placeholder="KKM"><button class="btn soft" data-ic="all">Apply to all selected</button><input id="icNew" placeholder="Other module name"><button class="btn soft" data-ic="add">Add module</button></div><div class="grid">'+names.map(n=>{const m=r.mods.find(x=>x.n===n);return '<div class="mod'+(m?' on':'')+'"><label><input type="checkbox" data-ic="mod" value="'+esc(n)+'"'+(m?' checked':'')+'> '+esc(n)+'</label>'+(m?'<input type="number" min="0" max="100" aria-label="KKM '+esc(n)+'" data-ic="kkm" data-m="'+esc(n)+'" value="'+m.k+'">':'')+'</div>'}).join('')+'</div></div>';
+  '<div class="card"><h3>2. Modules and KKM ('+r.mods.length+' selected)</h3><div class="row" style="margin-bottom:12px"><input type="number" min="0" max="100" id="icAll" placeholder="KKM"><button class="btn soft" data-ic="all">Apply to all selected</button><input id="icNew" placeholder="Other module name"><button class="btn soft" data-ic="add">Add module</button></div><div class="grid">'+names.map(n=>{const m=r.mods.find(x=>x.n===n);return '<div class="mod'+(m?' on':'')+'"><label><input type="checkbox" data-ic="mod" value="'+esc(n)+'"'+(m?' checked':'')+'> '+esc(n)+'</label>'+(m?'<input type="number" min="0" max="100" aria-label="KKM '+esc(n)+'" data-ic="kkm" data-m="'+esc(n)+'" value="'+m.k+'">':'')+'</div>'}).join('')+'</div>'+(names.some(modName)?'<h3 style="margin:18px 0 8px">Module legend</h3><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:4px 18px">'+names.filter(modName).map(n=>'<div class="small"><b>'+esc(n)+'</b> : '+esc(modName(n))+'</div>').join('')+'</div>':'')+'</div>';
 });
 function template(){
   const r=rec(cur),l=tab==='pr'?'Practical':tab==='pre'?'Pre-test':rec(cur).pp?'Post-test':'Theory';r.pre=r.pre||{};
@@ -2552,6 +2555,7 @@ document.head.appendChild(Object.assign(document.createElement('style'),{id:'utT
 #show .stage .tb{font-size:16px;width:100%;flex:none}
 #show .stage .tb th,#show .stage .tb td{padding:var(--p,6px) 10px;line-height:20px;white-space:nowrap;max-width:340px;overflow:hidden;text-overflow:ellipsis}
 #show .stage .tb th{background:#0b2a63}
+#show .stage.wide .tb th,#show .stage.wide .tb td,#show .stage.wide .two .tb td{max-width:none;white-space:normal}
 #show .stage .kp>div{background:#0b2a63!important;border-bottom:6px solid #f9b816}
 #show .stage .kp>div:nth-child(even){background:#1d4e9e!important}
 #show .stage.cover{background:url(${BG.cover}) 0 0/1280px 720px;padding:0 70px;justify-content:center;align-items:flex-start;gap:20px}
@@ -2586,6 +2590,8 @@ function slides(){
   if(top.length)out.push({title:finOk.length?'Top participants (final score)':'Top participants',top});
   /* 2. in class training: scorecard, then score per module */
   table('In class training',['Module','KKM',one?'Theory':'Avg theory',one?'Practical':'Avg practical','Below KKM'],[...mods].map(([n,o])=>[n,o.k,f(mean(o.t)),f(mean(o.p)),[...o.t,...o.p].filter(v=>v<o.k).length]),[['Theory',f(av('th'))],['Practical',f(av('pr'))],ictKpi('In class score'),['Attendance',a==null?'-':a.toFixed(0)+'%'],['Module coverage',covPct,covSub]]);
+  const leg=[...mods.keys()].filter(modName).map(n=>[n,modName(n)]);
+  if(leg.length){const at=out.length;table('In class training: module legend',['Code','Full name'],leg);out.slice(at).forEach(x=>x.wide=1)}
   if(g.length)out.push({title:'In class training: charts',charts:g.slice(0,one?1:2)});
   if(g.length>2)out.push({title:'In class training: results and attendance',charts:g.slice(2)});
   if(!one)table('In class training: participants',['Name','Theory','Practical','Attendance','Remedial'],sc.st.map((s,i)=>[s.name,f(l[i].t.avg),f(l[i].p.avg),l[i].a==null?'-':l[i].a.toFixed(0)+'%',l[i].t.rem||l[i].p.rem?'Yes':'No']));
@@ -2615,7 +2621,7 @@ function tableHtml(s){
   const one=r=>tbl([head,...r]).replace('<table class="tb"','<table class="tb" style="--p:'+p+'px"');
   return two?'<div class="two">'+one(body.slice(0,per))+one(body.slice(per))+'</div>':one(body);
 }
-const html=s=>'<div class="stage'+(s.cover?' cover':' k-'+kindOf(s.title))+'"><img class="utl" src="'+UT+'" alt="UT School" onerror="this.remove()">'+(deckLogo?'<img class="lg9" alt="Customer logo" src="'+deckLogo+'">':'')+'<div class="st"'+(s.title.length>34?' style="font-size:23px"':'')+'>'+esc(s.title)+'</div>'+(s.sub?'<div class="su">'+esc(s.sub)+'</div>':'')+(s.co?'<div class="co">'+esc(s.co)+'</div>':'')+(s.kpis?kpis(s.kpis):'')+(s.charts?'<div class="gg">'+s.charts.map(sg).join('')+'</div>':'')+(s.top?'<div class="pods">'+s.top.map((x,i)=>'<div class="pd p'+i+'"><i>'+['🥇','🥈','🥉'][i]+'</i><span>'+esc(x[0])+'</span><b>'+x[1].toFixed(1)+'</b></div>').join('')+'</div>':'')+(s.rows?tableHtml(s):'')+(s.photos?'<div class="pg">'+s.photos.map(p=>'<img alt="Activity photo" src="'+(HD.get(p)||p)+'" data-low="'+p+'" onerror="this.onerror=null;this.src=this.dataset.low">').join('')+'</div>':'')+'</div>';
+const html=s=>'<div class="stage'+(s.cover?' cover':' k-'+kindOf(s.title))+(s.wide?' wide':'')+'"><img class="utl" src="'+UT+'" alt="UT School" onerror="this.remove()">'+(deckLogo?'<img class="lg9" alt="Customer logo" src="'+deckLogo+'">':'')+'<div class="st"'+(s.title.length>34?' style="font-size:23px"':'')+'>'+esc(s.title)+'</div>'+(s.sub?'<div class="su">'+esc(s.sub)+'</div>':'')+(s.co?'<div class="co">'+esc(s.co)+'</div>':'')+(s.kpis?kpis(s.kpis):'')+(s.charts?'<div class="gg">'+s.charts.map(sg).join('')+'</div>':'')+(s.top?'<div class="pods">'+s.top.map((x,i)=>'<div class="pd p'+i+'"><i>'+['🥇','🥈','🥉'][i]+'</i><span>'+esc(x[0])+'</span><b>'+x[1].toFixed(1)+'</b></div>').join('')+'</div>':'')+(s.rows?tableHtml(s):'')+(s.photos?'<div class="pg">'+s.photos.map(p=>'<img alt="Activity photo" src="'+(HD.get(p)||p)+'" data-low="'+p+'" onerror="this.onerror=null;this.src=this.dataset.low">').join('')+'</div>':'')+'</div>';
 let UT='logo%20ut%20school.png',UNITS='';
 let utData=null;
 async function utLoad(){if(utData)return;try{const res=await fetch('logo%20ut%20school.png');if(!res.ok)return;
@@ -3581,7 +3587,7 @@ const ID_DICT={
 'Hours per day':'Jam per hari','Hours and percentage':'Jam dan persentase','View students':'Lihat siswa','Total hours':'Total jam','Alpha':'Alpha','Alpha (no journal)':'Alpha (tidak ada jurnal)','Alpha days':'Hari alpha',
 'Day off':'Hari libur','Days off':'Hari libur','Present':'Hadir','Not counted':'Tidak dihitung','Days filled in':'Hari terisi','Days with an entry':'Hari dengan catatan','days with an entry':'hari dengan catatan',
 'days with no journal':'hari tanpa jurnal','days without an entry':'hari tanpa catatan','hours of practice':'jam praktik','Missing':'Kosong','Missing days':'Hari kosong','Missing days, rows to check, remedial':'Hari kosong, baris perlu dicek, remedial',
-'In class training (so far)':'Pelatihan kelas (sementara)','In class score (so far)':'Nilai kelas (sementara)','No modules chosen':'Belum ada modul dipilih','Effective days':'Hari efektif','OJT progress':'Progres OJT','Module coverage':'Cakupan modul','OJT progress per participant (%)':'Progres OJT per peserta (%)','Progress':'Progres','With alpha':'Dengan alpha','No alpha':'Tanpa alpha','✓ No alpha':'✓ Tanpa alpha','Journal coverage':'Cakupan jurnal','Journal coverage per class':'Cakupan jurnal per kelas','Journal days':'Hari jurnal','Journals':'Jurnal',
+'In class training (so far)':'Pelatihan kelas (sementara)','In class score (so far)':'Nilai kelas (sementara)','No modules chosen':'Belum ada modul dipilih','Module legend':'Keterangan modul','In class training: module legend':'Pelatihan kelas: keterangan modul','Code':'Kode','Full name':'Nama lengkap','Effective days':'Hari efektif','OJT progress':'Progres OJT','Module coverage':'Cakupan modul','OJT progress per participant (%)':'Progres OJT per peserta (%)','Progress':'Progres','With alpha':'Dengan alpha','No alpha':'Tanpa alpha','✓ No alpha':'✓ Tanpa alpha','Journal coverage':'Cakupan jurnal','Journal coverage per class':'Cakupan jurnal per kelas','Journal days':'Hari jurnal','Journals':'Jurnal',
 'Hours logged':'Jam tercatat','Total hours that day':'Total jam hari itu','Rows to check':'Baris perlu dicek','OJT issues':'Masalah OJT','On track':'Sesuai jalur','In class':'di kelas','in class':'di kelas',
 'Theory average':'Rata-rata teori','Practical average':'Rata-rata praktik','Theory':'Teori','Practical':'Praktik','Remedial':'Remedial','Need remedial':'Perlu remedial','Remedial list':'Daftar remedial',
 'Participants':'Peserta','Participant':'Peserta','participants':'peserta','all participants':'semua peserta','People':'Orang','Improvement':'Peningkatan','Participants improved':'Peserta yang meningkat',
