@@ -2577,14 +2577,15 @@ function slides(){
   const fin=E.map(e=>e.F),finOk=fin.filter(v=>v!=null);
   /* 1. overall dashboard */
   const G=sc.st.map(ojtProg),gv=G.map(g=>g.pct).filter(v=>v!=null),gAvg=gv.length?mean(gv).toFixed(0)+'%':'-';
-  out.push({title:'Overall dashboard',kpis:[['Participants',sc.st.length],['In class training',f(av('ict'))],['OJT progress',gAvg],['Evaluation',f(av('fe'))],['Final score',f(mean(finOk))]],charts:finOk.length&&!one?[bar('Final score per participant',fin,'Final score')]:g.slice(0,one?1:2)});
+  const part=sc.st.some((x,i)=>{const r=S.ix.cl.has(x.classroomId)&&rec(x.classroomId);return !r||E[i].P.ict==null||r.mods.some(m=>['sc','pr'].some(k=>score(r,k,x.id,m.n)===''))}),ictKpi=n=>[av('run')!=null&&part?n+' (so far)':n,f(av('run'))];
+  out.push({title:'Overall dashboard',kpis:[['Participants',sc.st.length],ictKpi('In class training'),['OJT progress',gAvg],['Evaluation',f(av('fe'))],['Final score',f(mean(finOk))]],charts:finOk.length&&!one?[bar('Final score per participant',fin,'Final score')]:g.slice(0,one?1:2)});
   const top=one?[]:sc.st.map((x,i)=>[x.name,fin[i]!=null?fin[i]:mean([l[i].t.avg,l[i].p.avg])]).filter(x=>x[1]!=null).sort((x,y)=>y[1]-x[1]).slice(0,3);
   if(top.length)out.push({title:finOk.length?'Top participants (final score)':'Top participants',top});
   /* 2. in class training: scorecard, then score per module */
   const mods=new Map();
   sc.st.forEach(x=>{const r=S.ix.cl.has(x.classroomId)&&rec(x.classroomId);if(!r)return;r.mods.forEach(m=>{const o=mods.get(m.n)||{k:m.k,t:[],p:[]};[['sc',o.t],['pr',o.p]].forEach(q=>{const v=score(r,q[0],x.id,m.n);if(v!==''&&v!=null&&isFinite(v))q[1].push(+v)});mods.set(m.n,o)})});
   const scored=[...mods.values()].filter(o=>o.t.length||o.p.length).length,covKpi=['Module coverage',mods.size?Math.round(100*scored/mods.size)+'% ('+scored+'/'+mods.size+')':'-'];
-  table('In class training',['Module','KKM',one?'Theory':'Avg theory',one?'Practical':'Avg practical','Below KKM'],[...mods].map(([n,o])=>[n,o.k,f(mean(o.t)),f(mean(o.p)),[...o.t,...o.p].filter(v=>v<o.k).length]),[['Theory',f(av('th'))],['Practical',f(av('pr'))],['In class score',f(av('ict'))],['Attendance',a==null?'-':a.toFixed(0)+'%'],covKpi]);
+  table('In class training',['Module','KKM',one?'Theory':'Avg theory',one?'Practical':'Avg practical','Below KKM'],[...mods].map(([n,o])=>[n,o.k,f(mean(o.t)),f(mean(o.p)),[...o.t,...o.p].filter(v=>v<o.k).length]),[['Theory',f(av('th'))],['Practical',f(av('pr'))],ictKpi('In class score'),['Attendance',a==null?'-':a.toFixed(0)+'%'],covKpi]);
   if(g.length)out.push({title:'In class training: charts',charts:g.slice(0,one?1:2)});
   if(g.length>2)out.push({title:'In class training: results and attendance',charts:g.slice(2)});
   if(!one)table('In class training: participants',['Name','Theory','Practical','Attendance','Remedial'],sc.st.map((s,i)=>[s.name,f(l[i].t.avg),f(l[i].p.avg),l[i].a==null?'-':l[i].a.toFixed(0)+'%',l[i].t.rem||l[i].p.rem?'Yes':'No']));
@@ -3262,7 +3263,7 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-ce="save"]'))IC
 /* ---------- OJT scores and the final score calculator (Reports) ---------- */
 const fw=r=>Object.assign({th:70,pr:30,ict:35,ojt:30,fe:35},r.fw||{});
 function parts(r,sid){const w=fw(r),th=num(IC.result(r,'sc',sid).avg),pr=num(IC.result(r,'pr',sid).avg),o=sn((r.ojt||{})[sid]),f=sn(get(sid).score);
-  return {th,pr,ict:th!==null&&pr!==null?(th*w.th+pr*w.pr)/((w.th+w.pr)||1):null,ojt:okScore(o)?o:null,fe:okScore(f)?f:null}}
+  return {th,pr,run:th!==null&&pr!==null?(th*w.th+pr*w.pr)/((w.th+w.pr)||1):th!==null?th:pr,ict:th!==null&&pr!==null?(th*w.th+pr*w.pr)/((w.th+w.pr)||1):null,ojt:okScore(o)?o:null,fe:okScore(f)?f:null}}
 function finalOf(r,sid){const w=fw(r),p=parts(r,sid),L=[];
   if(r.phases.includes(PHASE.ic))L.push([w.ict,p.ict]);if(r.phases.includes(PHASE.ojt))L.push([w.ojt,p.ojt]);L.push([w.fe,p.fe]);
   const W=L.reduce((a,x)=>a+x[0],0);return L.some(x=>x[1]===null)||!W?null:L.reduce((a,x)=>a+x[0]*x[1],0)/W}
@@ -3580,7 +3581,7 @@ const ID_DICT={
 'Hours per day':'Jam per hari','Hours and percentage':'Jam dan persentase','View students':'Lihat siswa','Total hours':'Total jam','Alpha':'Alpha','Alpha (no journal)':'Alpha (tidak ada jurnal)','Alpha days':'Hari alpha',
 'Day off':'Hari libur','Days off':'Hari libur','Present':'Hadir','Not counted':'Tidak dihitung','Days filled in':'Hari terisi','Days with an entry':'Hari dengan catatan','days with an entry':'hari dengan catatan',
 'days with no journal':'hari tanpa jurnal','days without an entry':'hari tanpa catatan','hours of practice':'jam praktik','Missing':'Kosong','Missing days':'Hari kosong','Missing days, rows to check, remedial':'Hari kosong, baris perlu dicek, remedial',
-'Effective days':'Hari efektif','OJT progress':'Progres OJT','Module coverage':'Cakupan modul','OJT progress per participant (%)':'Progres OJT per peserta (%)','Progress':'Progres','With alpha':'Dengan alpha','No alpha':'Tanpa alpha','✓ No alpha':'✓ Tanpa alpha','Journal coverage':'Cakupan jurnal','Journal coverage per class':'Cakupan jurnal per kelas','Journal days':'Hari jurnal','Journals':'Jurnal',
+'In class training (so far)':'Pelatihan kelas (sementara)','In class score (so far)':'Nilai kelas (sementara)','Effective days':'Hari efektif','OJT progress':'Progres OJT','Module coverage':'Cakupan modul','OJT progress per participant (%)':'Progres OJT per peserta (%)','Progress':'Progres','With alpha':'Dengan alpha','No alpha':'Tanpa alpha','✓ No alpha':'✓ Tanpa alpha','Journal coverage':'Cakupan jurnal','Journal coverage per class':'Cakupan jurnal per kelas','Journal days':'Hari jurnal','Journals':'Jurnal',
 'Hours logged':'Jam tercatat','Total hours that day':'Total jam hari itu','Rows to check':'Baris perlu dicek','OJT issues':'Masalah OJT','On track':'Sesuai jalur','In class':'di kelas','in class':'di kelas',
 'Theory average':'Rata-rata teori','Practical average':'Rata-rata praktik','Theory':'Teori','Practical':'Praktik','Remedial':'Remedial','Need remedial':'Perlu remedial','Remedial list':'Daftar remedial',
 'Participants':'Peserta','Participant':'Peserta','participants':'peserta','all participants':'semua peserta','People':'Orang','Improvement':'Peningkatan','Participants improved':'Peserta yang meningkat',
