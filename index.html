@@ -2489,17 +2489,18 @@ function graph(c){
         g+=c.type==='line'?'<circle cx="'+(45+w*(i+.5))+'" cy="'+y(q)+'" r="5" style="fill:'+COL[s]+'">'+tip+'</circle>':'<rect x="'+(45+w*i+w*.1+s*bw)+'" y="'+y(q)+'" width="'+bw+'" height="'+(230-y(q))+'" rx="3" style="fill:'+COL[s]+'">'+tip+'</rect>'});
       g+='<rect x="'+(40+s*110)+'" y="284" width="12" height="12" style="fill:'+COL[s]+'"/>'+t(58+s*110,295,name,'start');
     });
-    g+=c.labels.map((l,i)=>{const x=45+w*(i+.5);return '<text transform="translate('+x+',246) rotate(-30)" text-anchor="end">'+esc(String(l).slice(0,10))+'</text>'}).join('');
+    g+=c.labels.map((l,i)=>{const x=45+w*(i+.5);return '<text transform="translate('+x+',246) rotate(-30)" text-anchor="end">'+esc(String(l).slice(0,18))+'</text>'}).join('');
   }
   if(!c.series.some(q=>q[1].some(z=>z!=null&&z!==0)))g+=t(300,150,'No data yet');
   return '<div class="gbox"><div class="gt">'+esc(c.title)+'</div><svg viewBox="0 0 600 300" role="img" aria-label="'+esc(c.title)+'">'+g+'</svg></div>';
 }
+const short=n=>{const w=String(n).trim().split(/\s+/);let i=1;while(i<w.length&&(/\.$/.test(w[i-1])||w[i-1].length<3||/^(moh|moch|muh|mohd|muhammad|muhamad|mohammad|mohamad|mochammad|mochamad|ahmad|achmad|abdul)$/i.test(w[i-1])))i++;return w.slice(0,i).join(' ')};
 function charts(st,single){
   const has=st.filter(s=>S.ix.cl.has(s.classroomId)),mods=[...new Set(has.flatMap(s=>rec(s.classroomId).mods.map(m=>m.n)))];
   const byMod=k=>mods.map(m=>mean(has.map(s=>score(rec(s.classroomId),k,s.id,m))));
   const list=[{type:single?'bar':'line',title:'Score per module',labels:mods,series:[['Theory',byMod('sc')],['Practical',byMod('pr')]]}];
   if(single)return list;
-  const l=has.map(line),first=has.map(s=>s.name.split(' ')[0]);
+  const l=has.map(line),first=has.map(s=>short(s.name));
   list.push({type:'bar',title:'Average per participant',labels:first,series:[['Theory',l.map(x=>x.t.avg)],['Practical',l.map(x=>x.p.avg)]]});
   const rem=l.filter(x=>x.t.rem||x.p.rem).length,ok=l.filter(x=>!x.t.rem&&!x.p.rem&&x.t.done).length;
   list.push({type:'doughnut',title:'Theory result status',labels:['Passed','Remedial','Incomplete'],series:[['Participants',[ok,rem,l.length-ok-rem]]]});
@@ -2563,10 +2564,10 @@ function slides(){
   deckLogo=logoOf();const sc=scope(),l=sc.st.map(line),f=v=>v==null||!isFinite(v)?'-':v.toFixed(1),a=mean(l.map(x=>x.a)),FS=window.__fs,one=sc.t==='st';
   const E=sc.st.map(s=>{const r=S.ix.cl.has(s.classroomId)&&rec(s.classroomId);return {P:r&&FS?FS.parts(r,s.id):{},F:r&&FS?FS.finalOf(r,s.id):null,A:an(s),k:r&&FS?FS.kkm(s.classroomId):70}});
   const av=k=>mean(E.map(e=>e.P[k]).filter(v=>v!=null)),has=k=>E.some(e=>e.P[k]!=null);
-  const names=sc.st.map(x=>x.name.split(' ')[0]),bar=(title,vals,nm)=>({type:'bar',title,labels:names,series:[[nm,vals.map(v=>v==null?null:+v.toFixed(1))]]});
+  const names=sc.st.map(x=>short(x.name)),bar=(title,vals,nm)=>({type:'bar',title,labels:names,series:[[nm,vals.map(v=>v==null?null:+v.toFixed(1))]]});
   const cl=sc.t==='cl'?S.ix.cl.get(sel.slice(3)):null,coN=(S.ix.co.get(companyId())||{}).name||'';
   const out=[{cover:1,title:cl?cl.name:sc.t==='st'?sc.name:'Training report',sub:(cl||sc.t==='st'?'Training report, ':'')+new Date().toLocaleDateString('en-GB'),co:coN}],g=charts(sc.st,one);
-  const table=(title,head,rows,kp)=>{if(!rows.length){if(kp)out.push({title,kpis:kp});return}const cap=i=>kp&&!i?14:18;let pages=1,room=cap(0);while(room<rows.length)room+=cap(pages++);
+  const table=(title,head,rows,kp)=>{if(!rows.length){if(kp)out.push({title,kpis:kp});return}const cap=i=>kp&&!i?28:36;let pages=1,room=cap(0);while(room<rows.length)room+=cap(pages++);
     for(let p=0,i=0;p<pages;p++){const n=Math.min(cap(p),Math.ceil((rows.length-i)/(pages-p)));out.push({title:p?title+' (continued)':title,kpis:p?undefined:kp,rows:[head,...rows.slice(i,i+n)]});i+=n}};
   const fin=E.map(e=>e.F),finOk=fin.filter(v=>v!=null);
   /* 1. overall dashboard */
@@ -2600,7 +2601,13 @@ function slides(){
 }
 const kpis=k=>'<div class="kp">'+k.map((x,i)=>'<div tabindex="0" role="button" data-d="'+x[0]+'" style="background:'+COL[[0,4,1,2,3][i]]+'">'+x[0]+'<b>'+x[1]+'</b></div>').join('')+'</div>';
 const tbl=rows=>'<table class="tb">'+rows.map((r,i)=>'<tr>'+r.map(c=>i?'<td>'+esc(c)+'</td>':'<th>'+esc(c)+'</th>').join('')+'</tr>').join('')+'</table>';
-const html=s=>'<div class="stage'+(s.cover?' cover':' k-'+kindOf(s.title))+'"><img class="utl" src="'+UT+'" alt="UT School" onerror="this.remove()">'+(deckLogo?'<img class="lg9" alt="Customer logo" src="'+deckLogo+'">':'')+'<div class="st"'+(s.title.length>34?' style="font-size:23px"':'')+'>'+esc(s.title)+'</div>'+(s.sub?'<div class="su">'+esc(s.sub)+'</div>':'')+(s.co?'<div class="co">'+esc(s.co)+'</div>':'')+(s.kpis?kpis(s.kpis):'')+(s.charts?'<div class="gg">'+s.charts.map(sg).join('')+'</div>':'')+(s.top?'<div class="pods">'+s.top.map((x,i)=>'<div class="pd p'+i+'"><i>'+['🥇','🥈','🥉'][i]+'</i><span>'+esc(x[0])+'</span><b>'+x[1].toFixed(1)+'</b></div>').join('')+'</div>':'')+(s.rows?tbl(s.rows).replace('<table class="tb"','<table class="tb" style="--p:'+Math.max(3,Math.min(12,Math.floor((((s.kpis?405:525)/s.rows.length)-21)/2)))+'px"'):'')+(s.photos?'<div class="pg">'+s.photos.map(p=>'<img alt="Activity photo" src="'+(HD.get(p)||p)+'" data-low="'+p+'" onerror="this.onerror=null;this.src=this.dataset.low">').join('')+'</div>':'')+'</div>';
+function tableHtml(s){
+  const [head,...body]=s.rows,two=body.length>(s.kpis?14:18),per=two?Math.ceil(body.length/2):body.length;
+  const p=Math.max(3,Math.min(12,Math.floor((((s.kpis?405:525)/(per+1))-21)/2)));
+  const one=r=>tbl([head,...r]).replace('<table class="tb"','<table class="tb" style="--p:'+p+'px"');
+  return two?'<div class="two">'+one(body.slice(0,per))+one(body.slice(per))+'</div>':one(body);
+}
+const html=s=>'<div class="stage'+(s.cover?' cover':' k-'+kindOf(s.title))+'"><img class="utl" src="'+UT+'" alt="UT School" onerror="this.remove()">'+(deckLogo?'<img class="lg9" alt="Customer logo" src="'+deckLogo+'">':'')+'<div class="st"'+(s.title.length>34?' style="font-size:23px"':'')+'>'+esc(s.title)+'</div>'+(s.sub?'<div class="su">'+esc(s.sub)+'</div>':'')+(s.co?'<div class="co">'+esc(s.co)+'</div>':'')+(s.kpis?kpis(s.kpis):'')+(s.charts?'<div class="gg">'+s.charts.map(sg).join('')+'</div>':'')+(s.top?'<div class="pods">'+s.top.map((x,i)=>'<div class="pd p'+i+'"><i>'+['🥇','🥈','🥉'][i]+'</i><span>'+esc(x[0])+'</span><b>'+x[1].toFixed(1)+'</b></div>').join('')+'</div>':'')+(s.rows?tableHtml(s):'')+(s.photos?'<div class="pg">'+s.photos.map(p=>'<img alt="Activity photo" src="'+(HD.get(p)||p)+'" data-low="'+p+'" onerror="this.onerror=null;this.src=this.dataset.low">').join('')+'</div>':'')+'</div>';
 let UT='logo%20ut%20school.png',UNITS='';
 let utData=null;
 async function utLoad(){if(utData)return;try{const res=await fetch('logo%20ut%20school.png');if(!res.ok)return;
@@ -2617,7 +2624,27 @@ function show(){
   fit();
 }
 addEventListener('resize',fit);
+function pdfPick(){
+  const all=slides(),o=document.createElement('div');o.id='pdfPick';
+  o.style.cssText='position:fixed;inset:0;z-index:998;background:rgba(2,6,23,.6);display:grid;place-items:center;padding:16px';
+  o.innerHTML='<div class="card" role="dialog" aria-modal="true" style="width:min(460px,100%);max-height:88vh;display:flex;flex-direction:column;gap:12px;padding:20px"><h3 style="margin:0">Choose slides for the PDF</h3><label style="display:flex;gap:8px;font-weight:700"><input type="checkbox" data-all-pg checked> All slides</label><div style="overflow:auto;display:flex;flex-direction:column;gap:8px">'+all.map((q,i)=>'<label style="display:flex;gap:8px"><input type="checkbox" data-pg="'+i+'" checked> '+(i+1)+'. '+esc(q.title)+'</label>').join('')+'</div><p class="muted" style="margin:0">In the print window, choose Save as PDF.</p><div class="row"><button type="button" class="btn primary" data-go>Save as PDF</button><button type="button" class="btn soft" data-no>Cancel</button></div></div>';
+  const boxes=()=>[...o.querySelectorAll('[data-pg]')],go=o.querySelector('[data-go]'),every=o.querySelector('[data-all-pg]');
+  o.onchange=e=>{if(e.target===every)boxes().forEach(b=>b.checked=every.checked);else every.checked=boxes().every(b=>b.checked);go.disabled=!boxes().some(b=>b.checked)};
+  o.onclick=e=>{if(e.target===o||e.target.closest('[data-no]'))o.remove();else if(e.target.closest('[data-go]')){const picked=boxes().filter(b=>b.checked).map(b=>all[+b.dataset.pg]);o.remove();printSlides(picked)}};
+  document.body.appendChild(o);
+}
+async function printSlides(list){
+  await utLoad();const old=$('#show');if(old)old.remove();
+  const box=document.createElement('div');box.id='show';box.className='show';box.innerHTML=list.map(html).join('');document.body.appendChild(box);
+  const css=document.createElement('style');
+  css.textContent='@media print{@page{size:1280px 720px;margin:0}*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}html,body{margin:0!important;padding:0!important;height:auto!important;min-height:0!important;background:#fff!important}body>*:not(#show){display:none!important}#show{position:static!important;display:block!important;background:none!important;overflow:visible!important}#show .stage{position:relative!important;left:0!important;top:0!important;transform:none!important;margin:0!important;border-radius:0!important;break-after:page}#show .stage:last-child{break-after:auto}}';
+  document.head.appendChild(css);
+  await Promise.all([...box.querySelectorAll('img')].map(i=>i.decode().catch(()=>{})));
+  addEventListener('afterprint',()=>{box.remove();css.remove()},{once:true});
+  window.print();
+}
 function move(n){page=Math.min(deck.length-1,Math.max(0,page+n));show()}
+const hex=c=>String(c).replace('#','');
 async function pptx(){
   if(!window.PptxGenJS){showMsg('The PowerPoint library did not load. Check your connection and reload.');return}
   const p=new PptxGenJS(),INK='0B2A63',ACC='1D4E9E',AMB='F9B816',MUT='6B7280',LINE='E5E7EB',F='Calibri';p.layout='LAYOUT_WIDE';
@@ -2651,9 +2678,10 @@ async function pptx(){
     if(s.top)s.top.forEach((t,i)=>{const x=[4.87,.97,8.77][i],y=[1.9,2.5,2.9][i],c=['F59E0B','4F46E5','0D9488'][i];
       box(x,y,3.6,6.45-y,c);text('#'+(i+1),{x,y:y+.25,w:3.6,h:.7,fontSize:36,bold:true,color:'FFFFFF',align:'center'});
       text(t[0],{x:x+.15,y:y+1.1,w:3.3,h:.8,fontSize:18,color:'FFFFFF',align:'center'});text(t[1].toFixed(1),{x,y:y+2,w:3.6,h:.8,fontSize:40,bold:true,color:'FFFFFF',align:'center'})});
-    if(s.rows){const k=s.rows[0].length,first=k>4?3.9:5,none={type:'none'};
-      d.addTable(s.rows.map((r,i)=>r.map((c,j)=>({text:String(c),options:{bold:!i,color:i?INK:'FFFFFF',align:j?'center':'left',fill:{color:i?(i%2?'FFFFFF':'F5F6FD'):INK},border:[none,none,{type:'solid',pt:.75,color:LINE},none]}}))),
-        {x:.6,y:top,w:12.13,colW:[first,...Array(k-1).fill((12.13-first)/(k-1))],fontFace:F,fontSize:s.rows.length>16?10:11,rowH:Math.min(.45,(6.5-top)/s.rows.length),valign:'middle',margin:.05})}
+    if(s.rows){const [head,...body]=s.rows,two=body.length>(s.kpis?14:18),per=two?Math.ceil(body.length/2):body.length,none={type:'none'};
+      (two?[body.slice(0,per),body.slice(per)]:[body]).forEach((part,t)=>{const k=head.length,W=two?5.97:12.13,first=two?(k>4?1.9:2.4):(k>4?3.9:5);
+        d.addTable([head,...part].map((r,i)=>r.map((c,j)=>({text:String(c),options:{bold:!i,color:i?INK:'FFFFFF',align:j?'center':'left',fill:{color:i?(i%2?'FFFFFF':'F5F6FD'):INK},border:[none,none,{type:'solid',pt:.75,color:LINE},none]}}))),
+          {x:.6+t*(W+.19),y:top,w:W,colW:[first,...Array(k-1).fill((W-first)/(k-1))],fontFace:F,fontSize:two?9:per>15?10:11,rowH:Math.min(.45,(6.5-top)/(per+1)),valign:'middle',margin:.05})})}
     if(s.photos){const one=s.photos.length===1;s.photos.forEach((img,i)=>{const b=one?{x:1.67,y:1.3,w:10,h:5.2}:{x:.6+(i%2)*6.14,y:1.3+Math.floor(i/2)*2.65,w:5.99,h:2.55};const q=pics.get(img),w=Math.min(b.w,b.h*q.r),h=w/q.r;d.addImage({data:q.data,x:b.x+(b.w-w)/2,y:b.y+(b.h-h)/2,w,h})})}
   });
   p.writeFile({fileName:'Report - '+name.replace(/[\\/:*?"<>|]/g,' ')+'.pptx'});
@@ -2684,12 +2712,16 @@ const savePhoto=(i,p,file)=>guard('Saving photo',async()=>{const k='photo_'+sel+
   return h.replace('<div class="ic">','<div class="ic"><div class="hero"><div><h2>'+esc(c.name)+'</h2>'+esc(coName(c))+'</div><div class="row">'+top.map((a,i)=>'<div class="pod"><i>'+['🥇','🥈','🥉'][i]+'</i>'+esc(a.s.name)+'<br>'+a.x.avg.toFixed(1)+'</div>').join('')+'</div></div>');
 }});
 VIEWS.report=view(()=>{
+  const ids=[...new Set(S.classrooms.map(c=>c.companyId))],pick=sel?companyId():'';
+  const coSel='<select data-r="sel" aria-label="Company"><option value="">Choose a company…</option>'+ids.map(i=>'<option value="co:'+esc(i)+'"'+(i===pick?' selected':'')+'>'+esc((S.ix.co.get(i)||{}).name||i)+'</option>').join('')+'</select>';
+  if(!pick)return '<div class="hero"><div><h2>Reports</h2>Choose a company to see its report.</div>'+coSel+'</div>';
+  const mine=S.classrooms.filter(c=>c.companyId===pick),inCo=new Set(mine.map(c=>c.id));
   scope();
   const o=(v,n)=>'<option value="'+esc(v)+'"'+(v===sel?' selected':'')+'>'+esc(n)+'</option>',g=(l,a)=>'<optgroup label="'+l+'">'+a.join('')+'</optgroup>';
-  const ids=[...new Set(S.classrooms.map(c=>c.companyId))],deckNow=slides(),ov=deckNow[1];
+  const deckNow=slides(),ov=deckNow[1];
   const shots=[0,1,2,3,4,5,6,7].map(i=>{const ph=DB['photo_'+sel+'_'+i]||{},p=ph.p;return p?'<figure><img alt="Activity photo" src="'+p+'">'+(ph.u?'<a href="'+esc(ph.u)+'" target="_blank" rel="noopener">Open original in Google Drive</a>':'')+'<button class="btn soft" data-r="del" data-i="'+i+'">Remove</button></figure>':''}).join('');
-  return '<div class="hero"><div><h2>Reports</h2>'+esc(scope().name)+'</div><select data-r="sel" aria-label="Report for">'+g('Company',ids.map(i=>o('co:'+i,(S.ix.co.get(i)||{}).name||i)))+g('Classroom',S.classrooms.map(c=>o('cl:'+c.id,coName(c)+' / '+c.name)))+g('Student',S.students.map(s=>o('st:'+s.id,s.name)))+'</select></div>'+
-  '<div class="row"><button class="btn primary" data-r="play">Start slideshow</button><button class="btn soft" data-r="pptx">Download PowerPoint</button><label class="btn soft">Attach evidence photos<input type="file" accept="image/*" multiple data-r="file" hidden></label><label class="btn soft">Customer logo<input type="file" accept="image/*" data-r="logo" hidden></label></div>'+
+  return '<div class="hero"><div><h2>Reports</h2>'+esc(scope().name)+'</div><div class="row">'+coSel+'<select data-r="sel" aria-label="Report for">'+o('co:'+pick,'Whole company')+g('Classroom',mine.map(c=>o('cl:'+c.id,c.name)))+g('Student',S.students.filter(x=>inCo.has(x.classroomId)).map(x=>o('st:'+x.id,x.name)))+'</select></div></div>'+
+  '<div class="row"><button class="btn primary" data-r="play">Start slideshow</button><button class="btn soft" data-r="pptx">Download PowerPoint</button><button class="btn soft" data-r="pdf">Download PDF</button><label class="btn soft">Attach evidence photos<input type="file" accept="image/*" multiple data-r="file" hidden></label><label class="btn soft">Customer logo<input type="file" accept="image/*" data-r="logo" hidden></label></div>'+
   kpis(ov.kpis)+advCard(scope().st)+'<div class="gg">'+charts(scope().st,scope().t==='st').map(graph).join('')+'</div>'+
   deckNow.filter(s=>s.rows&&!/improvement/i.test(s.title)).map(s=>'<div class="card scroll"><h3>'+s.title+'</h3>'+tbl(s.rows)+'</div>').join('')+
   '<div class="card"><h3>Customer logo</h3>'+logoHtml()+'</div><div class="card"><h3>Training evidence</h3><div class="shots">'+(shots||'<p class="muted">Attach up to 8 photos or screenshots of the training. They become the last slides.</p>')+'</div></div>';
@@ -2704,7 +2736,8 @@ document.addEventListener('change',e=>{const t=e.target,a=t.dataset.r;
 });
 document.addEventListener('click',e=>{const t=e.target.closest('button[data-r]');if(!t)return;const a=t.dataset.r;
   if(a==='play'){deck=slides();page=0;show()}
-  if(a==='pptx')pptx();
+  if(a==='pptx')pptx().catch(x=>showMsg('PowerPoint failed: '+errText(x)));
+  if(a==='pdf')pdfPick();
   if(a==='prev')move(-1);
   if(a==='next')move(1);
   if(a==='close')$('#show').remove();
@@ -2714,7 +2747,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button[data-r]')
 document.addEventListener('keydown',e=>{if(!$('#show'))return;if(e.key==='Escape')$('#show').remove();if(e.key==='ArrowRight')move(1);if(e.key==='ArrowLeft')move(-1)});
 NAV.push(['report','Reports','ph-presentation-chart']);TITLES.report='Reports';
 const side2=renderSide;
-renderSide=function(){side2();if(S.view!=='students'){const n=$('#nav .nav-sub');if(n)n.remove()}
+renderSide=function(){side2();if(S.view!=='report')sel='';if(S.view!=='students'){const n=$('#nav .nav-sub');if(n)n.remove()}
   const b=$('#nav [data-v="report"]');if(b)b.insertAdjacentHTML('beforebegin','<div class="navgrp">Reporting</div>')};
 /* customer logo: company page and top bar */
 function coLogoCard(co){const l=DB&&DB['logo_co:'+co.id+'_0'],p=l&&l.p;return '<div class="card pad"><div class="card-h"><h2>Customer logo</h2></div><div class="row">'+(p?'<img alt="Customer logo" src="'+p+'" style="height:70px;max-width:220px;object-fit:contain;background:#fff;border-radius:10px;padding:6px">':'<span class="muted">No logo yet.</span>')+'<label class="btn primary">'+(p?'Change logo':'Upload logo')+'<input type="file" accept="image/*" data-cologo="'+esc(co.id)+'" hidden></label>'+(p?'<button type="button" class="btn soft" data-codel="'+esc(co.id)+'">Remove logo</button>':'')+'</div></div>'}
@@ -2734,6 +2767,7 @@ new MutationObserver(topLogo).observe($('#view'),{childList:true});
 const css3=document.createElement('style');
 css3.textContent=`.ic button.kpi{border:0;text-align:left;font:inherit;color:#fff;cursor:pointer}.ic .kp>div{cursor:pointer}.ic .kpi small{display:block;opacity:.85;margin-top:4px}.icmodal{position:fixed;inset:0;z-index:900;background:rgba(2,6,23,.6);display:grid;place-items:center;padding:16px}.icmodal .ic{width:min(1100px,100%);max-height:90vh;overflow:auto;background:var(--soft);border-radius:18px;padding:18px;display:block}.icmodal .card{margin-top:12px;overflow:auto}`;
 document.head.appendChild(css3);
+document.getElementById('utTheme').textContent+='\n#show .stage .two{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}#show .stage .two .tb{font-size:14px}#show .stage .two .tb th,#show .stage .two .tb td{padding-left:6px;padding-right:6px;max-width:180px}#show .stage .rr>span{width:140px}';
 document.head.appendChild(document.getElementById('utTheme'));
 const snap={};
 const find='<input type="search" data-find placeholder="Search participant" aria-label="Search participant">';
